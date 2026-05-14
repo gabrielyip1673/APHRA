@@ -1,0 +1,3238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>APHRA — Job Tracker</title>
+<style>
+  :root {
+    --bg: #f5f3f0;
+    --panel: #ffffff;
+    --panel-2: #ece9e4;
+    --border: #ddd8d0;
+    --border-strong: #b8b0a5;
+    --text: #131316;
+    --muted: #5e5a54;
+    --black: #16161a;
+    --black-soft: #1e1e22;
+    --red: #f04050;
+    --red-bright: #ff6b78;
+    --red-dim: #c2303f;
+    --red-soft: #ffeaed;
+    --red-glow: rgba(240, 64, 80, 0.4);
+    --amber: #d4a437;
+    --rust: #c2303f;
+    --circuit: rgba(240, 64, 80, 0.13);
+  }
+
+  /* Circuit-trace background pattern inspired by the Aphra cover */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image:
+      linear-gradient(90deg, transparent 0, transparent calc(100% - 1px), var(--circuit) calc(100% - 1px)),
+      linear-gradient(0deg, transparent 0, transparent calc(100% - 1px), var(--circuit) calc(100% - 1px)),
+      radial-gradient(circle at 12% 18%, var(--circuit) 0 2px, transparent 3px),
+      radial-gradient(circle at 78% 62%, var(--circuit) 0 2px, transparent 3px),
+      radial-gradient(circle at 35% 85%, var(--circuit) 0 2px, transparent 3px);
+    background-size: 80px 80px, 80px 80px, 100% 100%, 100% 100%, 100% 100%;
+    opacity: 0.6;
+  }
+  body > * { position: relative; z-index: 1; }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    font-size: 14px;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  body {
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    padding: 28px 32px 18px;
+    border-bottom: 3px solid var(--black);
+    background:
+      linear-gradient(180deg, rgba(255,255,255,0.96) 0%, rgba(255,229,234,0.94) 100%);
+    flex: 0 0 auto;
+    z-index: 10;
+    box-shadow: 0 2px 0 var(--red), 0 6px 22px rgba(230, 0, 35, 0.18);
+  }
+  header::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; bottom: -3px;
+    height: 3px;
+    background: repeating-linear-gradient(90deg,
+      var(--red) 0 12px, transparent 12px 18px, var(--black) 18px 22px, transparent 22px 32px);
+    opacity: 0.85;
+  }
+
+  .title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 36px;
+    letter-spacing: 10px;
+    font-weight: 900;
+    text-transform: uppercase;
+    color: var(--black);
+    text-shadow: 0 0 8px var(--red-glow), 3px 3px 0 var(--red), 4px 4px 0 var(--black);
+    font-family: 'Helvetica Neue', 'Impact', sans-serif;
+  }
+
+  h1 .accent {
+    color: var(--red);
+    font-weight: 900;
+    text-shadow: 3px 3px 0 var(--black);
+  }
+
+  .subtitle {
+    color: var(--rust);
+    font-size: 11px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin-top: 6px;
+    font-weight: 700;
+  }
+  .subtitle::before {
+    content: '◆ ';
+    color: var(--red);
+  }
+  .subtitle::after {
+    content: ' ◆';
+    color: var(--red);
+  }
+
+  .stats {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-top: 16px;
+  }
+
+  .stat {
+    background: var(--panel);
+    border: 2px solid var(--black);
+    padding: 10px 16px;
+    min-width: 90px;
+    border-radius: 0;
+    border-left: 6px solid var(--red);
+    box-shadow: 3px 3px 0 var(--black);
+    position: relative;
+  }
+  .stat::before {
+    content: '';
+    position: absolute;
+    top: 4px; right: 4px;
+    width: 6px; height: 6px;
+    background: var(--red);
+    border-radius: 50%;
+    box-shadow: 0 0 6px var(--red), 0 0 12px var(--red-glow);
+  }
+  .stat .num { font-size: 24px; font-weight: 500; color: var(--black); font-family: 'Helvetica Neue', Arial, sans-serif; }
+  .stat .lab { font-size: 10px; letter-spacing: 2px; color: var(--rust); text-transform: uppercase; margin-top: 2px; font-weight: 700; }
+
+  .toolbar {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 14px 32px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    align-items: center;
+    flex: 0 0 auto;
+    z-index: 9;
+  }
+
+  /* Toolbar inputs & selects styled to match buttons */
+  .toolbar input[type="text"],
+  .toolbar select {
+    background: var(--panel);
+    color: var(--black);
+    border: 2px solid var(--black);
+    padding: 8px 16px;
+    font-family: inherit;
+    font-size: 12px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    font-weight: 700;
+    border-radius: 0;
+    box-shadow: 2px 2px 0 var(--black);
+    transition: all 0.12s;
+    outline: none;
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+  }
+  .toolbar select {
+    padding-right: 32px;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path fill='%2316161a' d='M0 0l5 6 5-6z'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+  }
+  .toolbar input[type="text"]::placeholder {
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    font-weight: 700;
+  }
+  .toolbar input[type="text"]:hover,
+  .toolbar select:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 var(--red);
+  }
+  .toolbar input[type="text"]:focus,
+  .toolbar select:focus {
+    border-color: var(--red);
+    box-shadow: 3px 3px 0 var(--red);
+    transform: translate(-1px, -1px);
+  }
+
+  input[type="text"], input[type="date"], select, textarea {
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+    padding: 8px 10px;
+    font-family: inherit;
+    font-size: 13px;
+    border-radius: 2px;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+
+  input[type="text"]:focus, input[type="date"]:focus, select:focus, textarea:focus {
+    border-color: var(--red);
+    box-shadow: 0 0 0 2px var(--red-glow);
+  }
+
+  input[type="text"].search {
+    flex: 1;
+    min-width: 220px;
+  }
+
+  button {
+    background: var(--panel);
+    color: var(--black);
+    border: 2px solid var(--black);
+    padding: 8px 16px;
+    font-family: inherit;
+    font-size: 12px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    font-weight: 700;
+    cursor: pointer;
+    border-radius: 0;
+    transition: all 0.12s;
+    box-shadow: 2px 2px 0 var(--black);
+  }
+  button:hover {
+    background: var(--black);
+    color: var(--red-bright);
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 var(--red);
+  }
+  button:active {
+    transform: translate(1px, 1px);
+    box-shadow: 0 0 0 var(--black);
+  }
+
+  button.primary {
+    background: var(--red);
+    color: var(--black);
+    border-color: var(--black);
+    font-weight: 900;
+    box-shadow: 2px 2px 0 var(--black);
+  }
+  button.primary:hover {
+    background: var(--red-bright);
+    color: var(--black);
+    box-shadow: 3px 3px 0 var(--black);
+  }
+
+  button.danger {
+    color: var(--black);
+    border-color: var(--black);
+    background: var(--panel);
+  }
+  button.danger:hover {
+    background: var(--rust);
+    color: white;
+    border-color: var(--black);
+  }
+
+  .table-wrap {
+    padding: 0 32px 60px 0;
+    margin-top: 16px;
+    overflow: auto;
+    overscroll-behavior: none;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    background: var(--bg);
+    border: none;
+    border-radius: 0;
+    min-width: 1400px;
+  }
+
+  thead th {
+    background: var(--black);
+    color: var(--red-bright);
+    font-weight: 800;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 14px 12px;
+    text-align: center;
+    border: none;
+    box-shadow:
+      inset 0 -4px 0 var(--red),
+      inset -1px 0 0 var(--black-soft);
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+  }
+  thead th:hover { color: white; background: var(--rust); }
+  thead th.sorted::after { content: ' ▾'; color: white; }
+  thead th.sorted.asc::after { content: ' ▴'; color: white; }
+  thead th.sorted { background: var(--rust); color: white; }
+
+  thead th:last-child { box-shadow: inset 0 -4px 0 var(--red); }
+
+  /* Freeze first three columns (Star + Title + Company) */
+  thead th:nth-child(1),
+  thead th:nth-child(2),
+  thead th:nth-child(3) {
+    position: sticky;
+    z-index: 4;
+  }
+  thead th:nth-child(1) {
+    left: 0;
+    min-width: 50px;
+    width: 50px;
+    padding: 14px 6px;
+    box-shadow:
+      inset 0 -4px 0 var(--red),
+      inset -1px 0 0 var(--black-soft);
+  }
+  thead th:nth-child(2) {
+    left: 50px;
+    min-width: 180px;
+    width: 180px;
+    box-shadow:
+      inset 0 -4px 0 var(--red),
+      inset -1px 0 0 var(--black-soft);
+  }
+  thead th:nth-child(3) {
+    left: 230px;
+    min-width: 140px;
+    width: 140px;
+    box-shadow:
+      inset 0 -4px 0 var(--red);
+  }
+
+  tbody td {
+    padding: 10px 12px;
+    border: none;
+    box-shadow:
+      inset 0 -1px 0 var(--border),
+      inset -1px 0 0 var(--border),
+      2px 2px 0 var(--black);
+    vertical-align: middle;
+    font-size: 13px;
+    color: var(--text);
+    text-align: center;
+    background: #ffffff;
+    position: relative;
+    z-index: 0;
+  }
+  tbody td:last-child {
+    box-shadow:
+      inset 0 -1px 0 var(--border),
+      2px 2px 0 var(--black);
+  }
+
+  tbody td:nth-child(1),
+  tbody td:nth-child(2),
+  tbody td:nth-child(3) {
+    position: sticky;
+    z-index: 2;
+  }
+  tbody td:nth-child(1) {
+    left: 0;
+    box-shadow:
+      inset 0 -1px 0 var(--border),
+      inset -1px 0 0 var(--border),
+      2px 2px 0 var(--black);
+  }
+  /* Solid wall that hides anything peeking to the left */
+  tbody td:nth-child(1)::before {
+    content: '';
+    position: absolute;
+    top: -2px;
+    bottom: -2px;
+    right: 100%;
+    width: 40px;
+    background: var(--bg);
+    z-index: 3;
+  }
+  thead th:nth-child(1)::before {
+    content: '';
+    position: absolute;
+    top: -2px;
+    bottom: -2px;
+    right: 100%;
+    width: 40px;
+    background: var(--bg);
+    z-index: 3;
+  }
+  tbody td:nth-child(2) {
+    left: 50px;
+    box-shadow:
+      inset 0 -1px 0 var(--border),
+      inset -1px 0 0 var(--border),
+      2px 2px 0 var(--black);
+  }
+  tbody td:nth-child(3) {
+    left: 230px;
+    box-shadow:
+      inset 0 -1px 0 var(--border),
+      inset -1px 0 0 var(--border),
+      0 2px 0 var(--black);
+  }
+  tbody td:nth-child(3)::after {
+    content: '';
+    position: absolute;
+    right: -2px;
+    bottom: -2px;
+    width: 2px;
+    height: 2px;
+    background: var(--black);
+    z-index: 1;
+  }
+
+  /* Opaque status backgrounds on frozen cells */
+  tbody tr.status-applied td:nth-child(1),
+  tbody tr.status-applied td:nth-child(2),
+  tbody tr.status-applied td:nth-child(3) { background: #e8f0fe; }
+  tbody tr.status-progress td:nth-child(1),
+  tbody tr.status-progress td:nth-child(2),
+  tbody tr.status-progress td:nth-child(3) { background: #e2f5ea; }
+  tbody tr.status-interview td:nth-child(1),
+  tbody tr.status-interview td:nth-child(2),
+  tbody tr.status-interview td:nth-child(3) { background: #f0e6fa; }
+  tbody tr.status-rejected td:nth-child(1),
+  tbody tr.status-rejected td:nth-child(2),
+  tbody tr.status-rejected td:nth-child(3) { background: #fde8e8; }
+  tbody tr.status-expired td:nth-child(1),
+  tbody tr.status-expired td:nth-child(2),
+  tbody tr.status-expired td:nth-child(3) { background: #fde8e8; }
+
+  /* Opaque status backgrounds on non-frozen cells too */
+  tbody tr.status-applied td { background: #edf3ff; }
+  tbody tr.status-progress td { background: #edf8f1; }
+  tbody tr.status-interview td { background: #f4edfc; }
+  tbody tr.status-rejected td { background: #fdeeed; }
+  tbody tr.status-expired td { background: #fdeeed; }
+  /* Frozen cells get slightly stronger tint so edge is seamless */
+  tbody tr.status-applied td:nth-child(1),
+  tbody tr.status-applied td:nth-child(2),
+  tbody tr.status-applied td:nth-child(3) { background: #e8f0fe; }
+  tbody tr.status-progress td:nth-child(1),
+  tbody tr.status-progress td:nth-child(2),
+  tbody tr.status-progress td:nth-child(3) { background: #e2f5ea; }
+  tbody tr.status-interview td:nth-child(1),
+  tbody tr.status-interview td:nth-child(2),
+  tbody tr.status-interview td:nth-child(3) { background: #f0e6fa; }
+  tbody tr.status-rejected td:nth-child(1),
+  tbody tr.status-rejected td:nth-child(2),
+  tbody tr.status-rejected td:nth-child(3) { background: #fde8e8; }
+  tbody tr.status-expired td:nth-child(1),
+  tbody tr.status-expired td:nth-child(2),
+  tbody tr.status-expired td:nth-child(3) { background: #fde8e8; }
+
+  /* Star / favorite column */
+  td.star-cell {
+    padding: 6px 8px;
+    width: 50px;
+    min-width: 50px;
+    max-width: 50px;
+  }
+  .star-btn {
+    background: none;
+    border: none;
+    box-shadow: none;
+    cursor: pointer;
+    font-size: 20px;
+    line-height: 1;
+    padding: 4px 6px;
+    color: var(--border-strong);
+    transition: color 0.15s, transform 0.15s;
+  }
+  .star-btn:hover { transform: scale(1.15); color: var(--amber); }
+  .star-btn.is-fav { color: var(--amber); }
+
+  .delete-cell { padding: 6px 8px; }
+  .delete-btn {
+    background: none;
+    border: none;
+    box-shadow: none;
+    font-size: 16px;
+    cursor: pointer;
+    padding: 4px 6px;
+    border-radius: 0;
+    filter: grayscale(1);
+    opacity: 0.4;
+    transition: all 0.15s;
+    color: var(--red);
+  }
+  .delete-btn:hover {
+    filter: none;
+    opacity: 1;
+    transform: scale(1.2);
+    box-shadow: none;
+    background: none;
+    color: var(--red);
+  }
+
+  td[data-editable] { cursor: default; }
+  td[data-editable]:hover { filter: brightness(0.95); }
+
+  td.inline-editing {
+    padding: 4px 6px;
+  }
+  td.inline-editing input {
+    width: 100%;
+    background: var(--panel);
+    border: 2px solid var(--red);
+    padding: 6px 8px;
+    font-family: inherit;
+    font-size: 13px;
+    color: var(--text);
+    text-align: center;
+    border-radius: 0;
+    outline: none;
+    box-shadow: 0 0 0 2px var(--red-glow);
+  }
+
+  tbody tr:hover { filter: brightness(0.95); }
+
+  tbody tr.status-rejected td { text-decoration: line-through; text-decoration-color: var(--muted); opacity: 0.6; }
+  tbody tr.status-expired td { opacity: 0.6; }
+
+  td.title-cell { font-weight: 700; width: 180px; min-width: 180px; max-width: 180px; color: var(--black); letter-spacing: 0.5px; font-size: 12px; text-transform: uppercase; }
+  td.company-cell { color: var(--black); width: 140px; min-width: 140px; max-width: 140px; font-weight: 600; letter-spacing: 0.5px; font-size: 12px; text-transform: uppercase; }
+  tbody td { font-size: 12px; letter-spacing: 0.5px; font-weight: 600; }
+  td a {
+    color: var(--red);
+    text-decoration: none;
+    border-bottom: 1px dotted var(--red);
+    font-weight: 600;
+  }
+  td a:hover { color: var(--red-bright); border-bottom-style: solid; }
+
+  .badge {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 2px;
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  .badge.applied { background: var(--black); color: var(--red-bright); }
+  .badge.interview { background: var(--red); color: var(--black); }
+  .badge.rejected { background: #e5d9c5; color: var(--muted); }
+  .badge.followed { background: var(--amber); color: var(--black); }
+  .badge.expired { background: var(--panel-2); color: var(--muted); border: 1px solid var(--border-strong); }
+
+  input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--black);
+    background: var(--panel);
+    border-radius: 0;
+    cursor: pointer;
+    position: relative;
+    vertical-align: middle;
+    transition: all 0.12s;
+    box-shadow: 1px 1px 0 var(--black);
+  }
+  input[type="checkbox"]:hover { border-color: var(--red); box-shadow: 1px 1px 0 var(--red); }
+  input[type="checkbox"]:checked {
+    background: var(--red);
+    border-color: var(--black);
+  }
+  input[type="checkbox"]:checked::after {
+    content: '✓';
+    color: var(--black);
+    font-size: 13px;
+    font-weight: 900;
+    position: absolute;
+    top: -3px;
+    left: 2px;
+  }
+
+
+  /* Modal */
+  .overlay {
+    position: fixed; inset: 0;
+    background: rgba(13, 13, 13, 0.55);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+  }
+  .overlay.show { display: flex; }
+
+  .modal {
+    background: var(--panel);
+    border: 3px solid var(--black);
+    border-top: 8px solid var(--red);
+    border-radius: 0;
+    padding: 28px;
+    width: 100%;
+    max-width: 640px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 8px 8px 0 var(--black), 12px 12px 0 var(--red);
+    position: relative;
+  }
+  .modal::before {
+    content: '';
+    position: absolute;
+    top: -8px; left: 0; right: 0;
+    height: 8px;
+    background: repeating-linear-gradient(90deg,
+      var(--red) 0 14px, var(--black) 14px 18px);
+  }
+  .modal h2 {
+    margin: 0 0 20px;
+    font-size: 22px;
+    letter-spacing: 6px;
+    text-transform: uppercase;
+    font-weight: 900;
+    color: var(--black);
+    border-bottom: 3px solid var(--red);
+    padding-bottom: 14px;
+    text-shadow: 2px 2px 0 var(--red-soft);
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .form-grid label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--black);
+    font-weight: 700;
+  }
+  .form-grid label.full { grid-column: 1 / -1; }
+  .form-grid input[type="text"], .form-grid input[type="date"], .form-grid select {
+    width: 100%;
+  }
+  .form-grid .checks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    color: var(--text);
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 13px;
+  }
+  .form-grid .checks label {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--text);
+    text-transform: none;
+    letter-spacing: 0;
+    cursor: pointer;
+  }
+
+  .pay-wrap {
+    display: flex;
+    gap: 6px;
+    width: 100%;
+  }
+  .pay-wrap input {
+    flex: 1;
+    min-width: 0;
+  }
+  .pay-wrap select {
+    flex-shrink: 0;
+    width: auto;
+  }
+
+  .autocomplete-wrap {
+    position: relative;
+    width: 100%;
+  }
+  .autocomplete-list {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: var(--panel);
+    border: 2px solid var(--black);
+    border-top: none;
+    max-height: 160px;
+    overflow-y: auto;
+    z-index: 200;
+    display: none;
+    box-shadow: 3px 3px 0 var(--black);
+  }
+  .autocomplete-list.open { display: block; }
+  .autocomplete-list .ac-item {
+    padding: 8px 12px;
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--text);
+    border-bottom: 1px solid var(--border);
+  }
+  .autocomplete-list .ac-item:last-child { border-bottom: none; }
+  .autocomplete-list .ac-item:hover,
+  .autocomplete-list .ac-item.active {
+    background: var(--red-soft);
+    color: var(--black);
+  }
+
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  /* Pay Popup */
+  .pay-popup {
+    position: fixed;
+    z-index: 300;
+    background: var(--panel);
+    border: 2px solid var(--black);
+    box-shadow: 6px 6px 0 var(--black);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 280px;
+  }
+  .pay-popup-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .pay-popup input[type="text"] {
+    width: 100%;
+    padding: 10px 14px;
+    font-size: 18px;
+    font-weight: 700;
+    font-family: inherit;
+    border: 2px solid var(--black);
+    border-radius: 0;
+    box-shadow: 2px 2px 0 var(--black);
+    outline: none;
+    text-align: center;
+    letter-spacing: 1px;
+  }
+  .pay-popup input[type="text"]:focus {
+    border-color: var(--red);
+    box-shadow: 2px 2px 0 var(--red);
+  }
+  .pay-popup select {
+    width: 100%;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    font-family: inherit;
+    border: 2px solid var(--black);
+    border-radius: 0;
+    box-shadow: 2px 2px 0 var(--black);
+    outline: none;
+    appearance: none;
+    -webkit-appearance: none;
+    text-align: center;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    background: var(--panel);
+    color: var(--black);
+  }
+  .pay-popup select:focus { border-color: var(--red); box-shadow: 2px 2px 0 var(--red); }
+  .pay-popup .pay-popup-actions {
+    display: flex;
+    gap: 8px;
+  }
+  .pay-popup .pay-popup-actions button { flex: 1; }
+
+  /* DateTime Picker */
+  .dt-picker {
+    position: fixed;
+    z-index: 300;
+    background: var(--panel);
+    border: 2px solid var(--black);
+    box-shadow: 6px 6px 0 var(--black);
+    display: flex;
+    gap: 0;
+    font-family: inherit;
+  }
+  .dt-picker .dt-cal {
+    padding: 16px;
+    border-right: 2px solid var(--border);
+  }
+  .dt-picker .dt-cal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .dt-picker .dt-cal-header span {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--black);
+  }
+  .dt-picker .dt-cal-header button {
+    background: none;
+    border: 1px solid var(--border-strong);
+    padding: 4px 8px;
+    font-size: 12px;
+    cursor: pointer;
+    box-shadow: none;
+    font-weight: 700;
+    color: var(--black);
+  }
+  .dt-picker .dt-cal-header button:hover { background: var(--black); color: var(--red-bright); }
+  .dt-cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 36px);
+    gap: 2px;
+    text-align: center;
+  }
+  .dt-cal-grid .dt-dow {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 4px 0;
+  }
+  .dt-cal-grid .dt-day {
+    width: 36px; height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--text);
+    border: 1px solid transparent;
+  }
+  .dt-cal-grid .dt-day:hover { background: var(--red-soft); border-color: var(--red); }
+  .dt-cal-grid .dt-day.selected { background: var(--red); color: white; }
+  .dt-cal-grid .dt-day.other-month { color: var(--border-strong); }
+  .dt-cal-grid .dt-day.today { border-color: var(--red); font-weight: 800; }
+
+  .dt-picker .dt-time {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 140px;
+  }
+  .dt-time-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .dt-time-selects {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .dt-time-selects select {
+    background: var(--panel);
+    color: var(--black);
+    border: 2px solid var(--black);
+    padding: 6px 8px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    border-radius: 0;
+    box-shadow: 2px 2px 0 var(--black);
+    cursor: pointer;
+    outline: none;
+    appearance: none;
+    -webkit-appearance: none;
+    text-align: center;
+  }
+  .dt-time-selects select:focus { border-color: var(--red); box-shadow: 2px 2px 0 var(--red); }
+  .dt-time-selects .dt-colon {
+    font-size: 18px;
+    font-weight: 900;
+    color: var(--black);
+  }
+  .dt-time-selects .dt-ampm {
+    padding: 6px 10px;
+  }
+  .dt-picker .dt-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: auto;
+  }
+  .dt-picker .dt-actions button {
+    flex: 1;
+    font-size: 11px;
+    padding: 8px 10px;
+  }
+
+  #addBtn {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 50;
+    padding: 14px 24px;
+    font-size: 14px;
+  }
+
+  .empty {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+    font-size: 14px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  ::-webkit-scrollbar { width: 12px; height: 12px; }
+  ::-webkit-scrollbar-track { background: var(--panel-2); border-left: 1px solid var(--border); }
+  ::-webkit-scrollbar-thumb { background: var(--black); border-radius: 0; border: 2px solid var(--panel-2); }
+  ::-webkit-scrollbar-thumb:hover { background: var(--red); }
+
+  .footer-note {
+    text-align: center;
+    color: var(--rust);
+    font-size: 10px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    padding: 24px;
+    border-top: 3px solid var(--black);
+    background: linear-gradient(180deg, rgba(255,241,224,0.6), var(--panel));
+    font-weight: 700;
+    position: relative;
+  }
+  .footer-note::before {
+    content: '';
+    position: absolute;
+    top: -3px; left: 0; right: 0;
+    height: 3px;
+    background: repeating-linear-gradient(90deg,
+      var(--red) 0 12px, transparent 12px 18px, var(--black) 18px 22px, transparent 22px 32px);
+  }
+  .footer-note .accent { color: var(--red); font-weight: 900; }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-top: 4px;
+    font-weight: 600;
+  }
+
+  /* ============ Messages tab ============ */
+  .tab-bar {
+    display: flex;
+    gap: 8px;
+    padding: 10px 32px 0;
+    background: var(--bg);
+    flex: 0 0 auto;
+    border-bottom: 2px solid var(--black);
+    align-items: flex-end;
+  }
+  .tab-bar .tab {
+    background: var(--panel);
+    color: var(--black);
+    border: 2px solid var(--black);
+    border-bottom: none;
+    padding: 10px 22px;
+    font-family: inherit;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 2px -2px 0 var(--black);
+    transition: background 0.12s;
+    margin-bottom: -2px;
+    position: relative;
+    border-radius: 0;
+  }
+  .tab-bar .tab:hover { transform: none; }
+  .tab-bar .tab.active {
+    background: var(--red);
+    color: var(--black);
+    z-index: 2;
+    padding-top: 12px;
+  }
+  .tab-bar .tab:hover:not(.active) {
+    background: var(--red-soft);
+    color: var(--black);
+  }
+
+  body[data-view="messages"] #jobsToolbar,
+  body[data-view="messages"] .table-wrap,
+  body[data-view="messages"] #addBtn { display: none !important; }
+  body[data-view="jobs"] #msgToolbar,
+  body[data-view="jobs"] .messages-wrap,
+  body[data-view="jobs"] #addConvoBtn { display: none !important; }
+
+  .messages-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    overflow: hidden;
+    background: var(--bg);
+    margin-top: 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .convo-list {
+    flex: 0 0 340px;
+    border-right: 3px solid var(--black);
+    background: var(--panel);
+    overflow-y: auto;
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .convo-section {
+    display: flex;
+    flex-direction: column;
+  }
+  .convo-section-header {
+    padding: 10px 14px;
+    background: var(--black);
+    color: var(--red-bright);
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    font-weight: 800;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    box-shadow: inset 0 -3px 0 var(--red);
+  }
+  .convo-section-header .count {
+    color: white;
+    margin-left: 6px;
+    font-weight: 600;
+  }
+  .convo-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    column-gap: 8px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    position: relative;
+    transition: background 0.1s;
+    border-left: 4px solid transparent;
+  }
+  .convo-row:hover { filter: brightness(0.97); }
+  .convo-row.selected {
+    border-left: 4px solid var(--red);
+  }
+
+  /* Status-driven row coloring (sidebar) */
+  .convo-row.s-sent      { background: var(--panel); border-left-color: var(--border-strong); }
+  .convo-row.s-replied   { background: #e6f7d4; border-left-color: #6dba3e; }
+  .convo-row.s-scheduled { background: #fbeec5; border-left-color: var(--amber); }
+  .convo-row.s-ghosted   { background: #ecece8; border-left-color: var(--muted); }
+  .convo-row.s-dead      { background: #2a2a2e; border-left-color: var(--red); color: var(--panel); }
+  .convo-row.s-dead .cr-name, .convo-row.s-dead .cr-snippet, .convo-row.s-dead .cr-time { color: var(--panel); }
+  .convo-row.s-complete  { background: #d8f0c8; border-left-color: #2a8f2a; }
+
+  .convo-row.s-sent.selected      { background: var(--panel-2); border-left-color: var(--red); }
+  .convo-row.s-replied.selected   { background: #cfeeae; border-left-color: #2a8f2a; }
+  .convo-row.s-scheduled.selected { background: #f6e29a; border-left-color: var(--rust); }
+  .convo-row.s-ghosted.selected   { background: #dcdcd6; border-left-color: var(--black); }
+  .convo-row.s-dead.selected      { background: var(--black); border-left-color: var(--red-bright); }
+  .convo-row.s-complete.selected  { background: #b8e29a; border-left-color: #2a8f2a; }
+
+  /* Status-driven thread coloring */
+  .convo-thread.s-replied   { background: #e6f7d4; }
+  .convo-thread.s-replied .thread-header { background: #cfeeae; box-shadow: 0 2px 0 #6dba3e; }
+  .convo-thread.s-replied .bubble-list   { background: #f1faea; }
+  .convo-thread.s-replied .composer      { background: #cfeeae; box-shadow: 0 -2px 0 #6dba3e; }
+
+  .convo-thread.s-scheduled { background: #fbeec5; }
+  .convo-thread.s-scheduled .thread-header { background: #f6e29a; box-shadow: 0 2px 0 var(--rust); }
+  .convo-thread.s-scheduled .bubble-list   { background: #fef6dc; }
+  .convo-thread.s-scheduled .composer      { background: #f6e29a; box-shadow: 0 -2px 0 var(--rust); }
+
+  .convo-thread.s-ghosted { background: #ecece8; }
+  .convo-thread.s-ghosted .thread-header { background: #dcdcd6; box-shadow: 0 2px 0 var(--muted); }
+  .convo-thread.s-ghosted .bubble-list   { background: #f3f3ef; }
+  .convo-thread.s-ghosted .composer      { background: #dcdcd6; box-shadow: 0 -2px 0 var(--muted); }
+
+  .convo-thread.s-dead { background: #2a2a2e; }
+  .convo-thread.s-dead .thread-header { background: var(--black); box-shadow: 0 2px 0 var(--red); color: var(--red-bright); }
+  .convo-thread.s-dead .thread-header .th-name { color: var(--red-bright); }
+  .convo-thread.s-dead .thread-header .th-meta { color: var(--muted); }
+  .convo-thread.s-dead .bubble-list   { background: #1e1e22; }
+  .convo-thread.s-dead .msg-row { border-bottom-color: #333; }
+  .convo-thread.s-dead .msg-row .msg-body { color: var(--panel-2); }
+  .convo-thread.s-dead .msg-row .msg-meta { color: var(--muted); }
+  .convo-thread.s-dead .msg-row:hover { background: #2a2a2e; }
+  .convo-thread.s-dead .composer { background: var(--black); box-shadow: 0 -2px 0 var(--red); }
+
+  .convo-thread.s-complete { background: #d8f0c8; }
+  .convo-thread.s-complete .thread-header { background: #b8e29a; box-shadow: 0 2px 0 #2a8f2a; }
+  .convo-thread.s-complete .bubble-list   { background: #ecf7e0; }
+  .convo-thread.s-complete .msg-row:hover { background: #d8f0c8; }
+  .convo-thread.s-complete .composer      { background: #b8e29a; box-shadow: 0 -2px 0 #2a8f2a; }
+  .convo-row .cr-name {
+    grid-column: 1;
+    font-weight: 800;
+    font-size: 13px;
+    color: var(--black);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .convo-row .cr-time {
+    grid-column: 2;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .convo-row .cr-snippet {
+    grid-column: 1 / -1;
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 2px;
+  }
+  .convo-row .cr-badges {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 4px;
+    margin-top: 6px;
+    flex-wrap: wrap;
+  }
+  .purpose-badge {
+    display: inline-block;
+    font-size: 9px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    font-weight: 800;
+    padding: 2px 8px;
+    border: 2px solid var(--black);
+    background: var(--panel-2);
+    color: var(--black);
+    border-radius: 0;
+    box-shadow: 1px 1px 0 var(--black);
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .purpose-badge.job { background: var(--red); color: var(--black); }
+  .purpose-badge.company { background: var(--amber); color: var(--black); }
+  .purpose-badge.cold { background: var(--panel-2); color: var(--muted); }
+  .purpose-badge.referral { background: var(--rust); color: white; }
+  .purpose-badge.networking { background: #5a8dc7; color: white; }
+  .status-pill {
+    font-size: 9px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    font-weight: 800;
+    padding: 3px 10px;
+    border: 2px solid var(--black);
+    background: var(--panel);
+    color: var(--black);
+    cursor: pointer;
+    user-select: none;
+    box-shadow: 1px 1px 0 var(--black);
+  }
+  .status-pill.replied { background: #b8e986; }
+  .status-pill.scheduled { background: var(--amber); }
+  .status-pill.sent { background: var(--panel-2); }
+  .status-pill.ghosted { background: var(--muted); color: white; }
+  .status-pill.dead { background: var(--black); color: var(--red-bright); }
+  .status-pill.complete { background: #2a8f2a; color: white; }
+
+  .convo-empty {
+    padding: 30px 20px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .convo-thread {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+  }
+  .convo-thread-empty {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    font-size: 14px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-weight: 700;
+    text-align: center;
+    padding: 20px;
+  }
+  .thread-header {
+    padding: 14px 20px;
+    background: var(--panel);
+    border-bottom: 3px solid var(--black);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 2px 0 var(--red);
+  }
+  .thread-header .th-name {
+    font-size: 18px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--black);
+  }
+  .thread-header .th-meta {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+  .thread-header .th-spacer { flex: 1; }
+  .thread-header .th-action {
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    font-weight: 700;
+    padding: 4px 10px;
+    border: 2px solid var(--black);
+    background: var(--panel);
+    cursor: pointer;
+    box-shadow: 1px 1px 0 var(--black);
+    color: var(--black);
+  }
+  .thread-header .th-action.danger { color: var(--rust); }
+  .thread-header .th-action:hover { background: var(--red-soft); transform: none; }
+
+  .bubble-list {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 20px 20px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .msg-row {
+    display: flex;
+    flex-direction: column;
+    max-width: 72%;
+    margin-top: 8px;
+  }
+  .msg-row.me   { align-self: flex-end;   align-items: flex-end;   }
+  .msg-row.them { align-self: flex-start; align-items: flex-start; }
+  .msg-row .msg-tag { display: none; }
+  .msg-row .msg-body {
+    padding: 9px 14px;
+    border: 2px solid var(--black);
+    border-radius: 18px;
+    font-size: 13.5px;
+    line-height: 1.4;
+    white-space: pre-wrap;
+    word-break: break-word;
+    box-shadow: 2px 2px 0 var(--black);
+    cursor: text;
+    max-width: 100%;
+  }
+  .msg-row.me   .msg-body {
+    background: #3b82f6;
+    color: white;
+    border-bottom-right-radius: 4px;
+  }
+  .msg-row.them .msg-body {
+    background: var(--panel-2);
+    color: var(--text);
+    border-bottom-left-radius: 4px;
+  }
+  .msg-row .msg-meta {
+    font-size: 9px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 700;
+    margin-top: 4px;
+    padding: 0 6px;
+  }
+  .msg-row.me .msg-meta::before  { content: 'You · '; }
+  .msg-row.them .msg-meta::before { content: 'Them · '; }
+  .msg-row.editing .msg-body { outline: 2px dashed var(--red); outline-offset: 2px; }
+  .bubble-edit {
+    width: 100%;
+    min-width: 240px;
+    min-height: 60px;
+    font-family: inherit;
+    font-size: 13px;
+    padding: 9px 14px;
+    border: 2px solid var(--black);
+    background: var(--panel);
+    color: var(--text);
+    box-shadow: 2px 2px 0 var(--black);
+    resize: vertical;
+    border-radius: 18px;
+  }
+
+  /* In dead/dark thread, swap "them" bubble to a readable dark variant */
+  .convo-thread.s-dead .msg-row.them .msg-body {
+    background: #3a3a40;
+    color: var(--panel);
+    border-color: #555;
+    box-shadow: 2px 2px 0 #000;
+  }
+
+  .composer {
+    border-top: 3px solid var(--black);
+    background: var(--panel);
+    padding: 12px 20px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    box-shadow: 0 -2px 0 var(--red);
+  }
+  .composer-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .composer-row .composer-left {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .bullet-btn {
+    background: var(--panel);
+    color: var(--black);
+    border: 2px solid var(--black);
+    padding: 4px 10px;
+    font-size: 14px;
+    line-height: 1;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 2px 2px 0 var(--black);
+  }
+  .bullet-btn:hover {
+    background: var(--red-soft);
+    color: var(--black);
+    transform: none;
+    box-shadow: 2px 2px 0 var(--black);
+  }
+  .dir-toggle {
+    display: flex;
+    border: 2px solid var(--black);
+    box-shadow: 2px 2px 0 var(--black);
+  }
+  .dir-toggle button {
+    border: none;
+    background: var(--panel);
+    color: var(--black);
+    padding: 6px 12px;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: none;
+  }
+  .dir-toggle button:hover {
+    transform: none;
+    background: var(--red-soft);
+    color: var(--black);
+    box-shadow: none;
+  }
+  .dir-toggle button.active {
+    background: var(--red);
+    color: var(--black);
+  }
+  .composer textarea {
+    width: 100%;
+    min-height: 56px;
+    max-height: 140px;
+    resize: vertical;
+    font-family: inherit;
+    font-size: 13px;
+    padding: 10px 12px;
+    border: 2px solid var(--black);
+    background: var(--panel);
+    box-shadow: 2px 2px 0 var(--black);
+    color: var(--text);
+  }
+  .composer textarea:focus {
+    border-color: var(--red);
+    outline: none;
+  }
+  .composer .hint {
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 700;
+  }
+
+  /* Conversation modal */
+  .modal.convo-modal {
+    max-width: 580px;
+  }
+  .modal.convo-modal textarea {
+    width: 100%;
+    min-height: 90px;
+    font-family: inherit;
+    font-size: 13px;
+    padding: 10px 12px;
+    border: 2px solid var(--black);
+    background: var(--panel);
+    box-shadow: 2px 2px 0 var(--black);
+    color: var(--text);
+    resize: vertical;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title-row">
+    <div>
+      <h1>APH<span class="accent">R</span>A</h1>
+    </div>
+    <div class="stats" id="stats"></div>
+  </div>
+</header>
+
+<div class="tab-bar">
+  <button class="tab" data-tab="jobs">Jobs</button>
+  <button class="tab" data-tab="messages">Messages</button>
+</div>
+
+<div class="toolbar" id="jobsToolbar">
+  <input type="text" class="search" id="search" placeholder="Search title, company, location, field…" />
+  <select id="filterCycle"><option value="">All Cycles</option></select>
+  <select id="filterSource"><option value="">All Sources</option></select>
+  <select id="filterStatus">
+    <option value="">All Statuses</option>
+    <option value="applied">Applied</option>
+    <option value="not-applied">Not Applied</option>
+    <option value="interview">Interview</option>
+    <option value="rejected">Rejected</option>
+    <option value="followed">Followed Up</option>
+    <option value="expired">Expired</option>
+    <option value="active">Active (not rejected/expired)</option>
+  </select>
+  <button id="exportBtn">Export</button>
+  <button id="importBtn">Import</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</div>
+
+<div class="toolbar" id="msgToolbar">
+  <input type="text" class="search" id="msgSearch" placeholder="Search contact, role, message…" />
+  <select id="msgFilterPlatform"><option value="">All Platforms</option></select>
+  <select id="msgFilterPurpose">
+    <option value="">All Purposes</option>
+    <option value="job">Job</option>
+    <option value="company">Company</option>
+    <option value="cold">Cold Outreach</option>
+    <option value="referral">Referral</option>
+    <option value="networking">Networking</option>
+  </select>
+  <select id="msgFilterStatus">
+    <option value="">All Statuses</option>
+    <option value="sent">Sent</option>
+    <option value="replied">Replied</option>
+    <option value="scheduled">Scheduled</option>
+    <option value="ghosted">Ghosted</option>
+    <option value="dead">Dead</option>
+    <option value="complete">Complete</option>
+  </select>
+  <button id="addConvoBtn" class="primary">+ New Conversation</button>
+</div>
+
+<div class="table-wrap">
+  <table id="tbl">
+    <thead>
+      <tr>
+        <th data-sort="favorite">★</th>
+        <th data-sort="title">Title</th>
+        <th data-sort="company">Company</th>
+        <th data-sort="cycle">Cycle</th>
+        <th data-sort="source">Source</th>
+        <th data-sort="location">Location</th>
+        <th data-sort="pay">Pay</th>
+        <th data-sort="field">Field</th>
+        <th data-sort="applied">Applied</th>
+        <th data-sort="followedUp">Progress?</th>
+        <th data-sort="interview">Interview</th>
+        <th data-sort="rejected">Rejected</th>
+        <th data-sort="expired">Expired</th>
+        <th>Link</th>
+        <th data-sort="interviewDate">Int. Date/Time</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+  <div id="empty" class="empty" style="display:none">No applications match your filters.</div>
+</div>
+
+<div class="messages-wrap">
+  <div class="convo-list" id="convoList"></div>
+  <div class="convo-thread" id="convoThread">
+    <div class="convo-thread-empty">◆ Select a conversation, or start a new one →</div>
+  </div>
+</div>
+
+<div class="footer-note">Hunting the relics of the labor market <span class="accent">◆</span> Locally hosted <span class="accent">◆</span> localStorage persistence</div>
+
+<button class="primary" id="addBtn">+ New Application</button>
+
+<!-- Modal -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h2 id="modalTitle">New Application</h2>
+    <div class="form-grid">
+      <label class="full">Job Title<input type="text" id="f-title" /></label>
+      <label>Company
+        <div class="autocomplete-wrap">
+          <input type="text" id="f-company" autocomplete="off" />
+          <div class="autocomplete-list" id="ac-company"></div>
+        </div>
+      </label>
+      <label>Cycle
+        <select id="f-cycle">
+          <option value="">—</option>
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="3">3</option>
+          <option value="4">4</option>
+          <option value="5">5</option>
+          <option value="6">6</option>
+        </select>
+      </label>
+      <label>Source
+        <div class="autocomplete-wrap">
+          <input type="text" id="f-source" placeholder="Indeed, LinkedIn…" autocomplete="off" />
+          <div class="autocomplete-list" id="ac-source"></div>
+        </div>
+      </label>
+      <label>Location
+        <div class="pay-wrap">
+          <div class="autocomplete-wrap" style="flex:1; min-width:0;">
+            <input type="text" id="f-location" autocomplete="off" />
+            <div class="autocomplete-list" id="ac-location"></div>
+          </div>
+          <select id="f-locationType">
+            <option value="">—</option>
+            <option value="In-person">In-person</option>
+            <option value="Hybrid">Hybrid</option>
+            <option value="Remote">Remote</option>
+          </select>
+        </div>
+      </label>
+      <label>Pay
+        <div class="pay-wrap">
+          <input type="text" id="f-pay" placeholder="$0" />
+          <select id="f-payType">
+            <option value="">—</option>
+            <option value="per hour">per hour</option>
+            <option value="per month">per month</option>
+            <option value="per year">per year</option>
+          </select>
+        </div>
+      </label>
+      <label>Field
+        <div class="autocomplete-wrap">
+          <input type="text" id="f-field" autocomplete="off" />
+          <div class="autocomplete-list" id="ac-field"></div>
+        </div>
+      </label>
+      <label class="full">Link<input type="text" id="f-link" /></label>
+      <label>Interview Date<input type="date" id="f-interviewDate" /></label>
+      <label class="full">Status
+        <div class="checks">
+          <label><input type="checkbox" id="f-applied" /> Applied</label>
+          <label class="edit-only" style="display:none"><input type="checkbox" id="f-followedUp" /> Progress?</label>
+          <label class="edit-only" style="display:none"><input type="checkbox" id="f-interview" /> Interview</label>
+          <label class="edit-only" style="display:none"><input type="checkbox" id="f-rejected" /> Rejected</label>
+          <label class="edit-only" style="display:none"><input type="checkbox" id="f-expired" /> Expired</label>
+        </div>
+      </label>
+    </div>
+    <div class="modal-actions">
+      <button id="deleteBtn" class="danger" style="margin-right:auto;display:none">Delete</button>
+      <button id="cancelBtn">Cancel</button>
+      <button id="saveBtn" class="primary">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Conversation Modal -->
+<div class="overlay" id="convoOverlay">
+  <div class="modal convo-modal">
+    <h2 id="convoModalTitle">New Conversation</h2>
+    <div class="form-grid">
+      <label>Contact Name
+        <div class="autocomplete-wrap">
+          <input type="text" id="cf-name" autocomplete="off" />
+          <div class="autocomplete-list" id="ac-cname"></div>
+        </div>
+      </label>
+      <label>Contact Role
+        <div class="autocomplete-wrap">
+          <input type="text" id="cf-role" autocomplete="off" placeholder="Recruiter, Eng Manager…" />
+          <div class="autocomplete-list" id="ac-crole"></div>
+        </div>
+      </label>
+      <label>Platform
+        <div class="autocomplete-wrap">
+          <input type="text" id="cf-platform" autocomplete="off" placeholder="LinkedIn, Email, Twitter…" />
+          <div class="autocomplete-list" id="ac-cplatform"></div>
+        </div>
+      </label>
+      <label>Contact Field
+        <div class="autocomplete-wrap">
+          <input type="text" id="cf-field" autocomplete="off" placeholder="Software, Recruiting, Design…" />
+          <div class="autocomplete-list" id="ac-cfield"></div>
+        </div>
+      </label>
+      <label>Status
+        <select id="cf-status">
+          <option value="sent">Sent</option>
+          <option value="replied">Replied</option>
+          <option value="scheduled">Scheduled</option>
+          <option value="ghosted">Ghosted</option>
+          <option value="dead">Dead</option>
+          <option value="complete">Complete</option>
+        </select>
+      </label>
+      <label>Purpose Type
+        <select id="cf-purposeType">
+          <option value="job">Linked to a Job</option>
+          <option value="company">Linked to a Company</option>
+          <option value="cold">Cold Outreach</option>
+          <option value="referral">Referral Request</option>
+          <option value="networking">Networking</option>
+        </select>
+      </label>
+      <label id="cf-purposeTargetWrap">Target
+        <div class="autocomplete-wrap">
+          <input type="text" id="cf-purposeTarget" autocomplete="off" placeholder="Type to search…" />
+          <div class="autocomplete-list" id="ac-cpurpose"></div>
+        </div>
+      </label>
+      <label class="full">Initial Direction
+        <div class="dir-toggle" id="cf-dirToggle" style="width: fit-content; margin-top: 4px;">
+          <button type="button" data-dir="me" class="active">I sent first</button>
+          <button type="button" data-dir="them">They reached out first</button>
+        </div>
+      </label>
+      <label class="full">Purpose
+        <textarea id="cf-firstMsg" placeholder="Paste or type the message body…"></textarea>
+      </label>
+    </div>
+    <div class="modal-actions">
+      <button id="convoDeleteBtn" class="danger" style="margin-right:auto;display:none">Delete</button>
+      <button id="convoCancelBtn">Cancel</button>
+      <button id="convoSaveBtn" class="primary">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = 'aphra_jobs_v1';
+  const LEGACY_KEY = 'alfred_jobs_v2';
+  let jobs = [];
+  let editingId = null;
+  let sortKey = null;
+  let sortAsc = true;
+
+  // ---- Load ----
+  async function load() {
+    let stored = localStorage.getItem(STORAGE_KEY);
+    // migrate from legacy Alfred storage if present
+    if (!stored) {
+      const legacy = localStorage.getItem(LEGACY_KEY);
+      if (legacy) {
+        stored = legacy;
+        localStorage.setItem(STORAGE_KEY, legacy);
+      }
+    }
+    if (stored) {
+      try { jobs = JSON.parse(stored); }
+      catch { jobs = []; }
+    } else {
+      // seed from jobs.json
+      try {
+        const res = await fetch('jobs.json');
+        if (res.ok) jobs = await res.json();
+      } catch { jobs = []; }
+      save();
+    }
+    populateFilters();
+    render();
+  }
+
+  function save() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(jobs));
+  }
+
+  function uid() {
+    return 'j-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+  }
+
+  // ---- Filters ----
+  function populateFilters() {
+    const cycles = new Set(), sources = new Set();
+    jobs.forEach(j => {
+      if (j.cycle) cycles.add(j.cycle);
+      if (j.source) sources.add(j.source);
+    });
+    fillSelect('filterCycle', cycles, 'All Cycles');
+    fillSelect('filterSource', sources, 'All Sources');
+  }
+
+  function fillSelect(id, values, allLabel) {
+    const sel = document.getElementById(id);
+    const current = sel.value;
+    sel.innerHTML = `<option value="">${allLabel}</option>` +
+      [...values].sort().map(v => `<option value="${escapeAttr(v)}">${escapeHtml(v)}</option>`).join('');
+    sel.value = current;
+  }
+
+  // ---- Render ----
+  function render() {
+    const q = document.getElementById('search').value.trim().toLowerCase();
+    const fc = document.getElementById('filterCycle').value;
+    const fs = document.getElementById('filterSource').value;
+    const fst = document.getElementById('filterStatus').value;
+
+    let view = jobs.filter(j => {
+      if (fc && j.cycle !== fc) return false;
+      if (fs && j.source !== fs) return false;
+      if (fst === 'applied' && !j.applied) return false;
+      if (fst === 'not-applied' && j.applied) return false;
+      if (fst === 'interview' && !j.interview) return false;
+      if (fst === 'rejected' && !j.rejected) return false;
+      if (fst === 'followed' && !j.followedUp) return false;
+      if (fst === 'expired' && !j.expired) return false;
+      if (fst === 'active' && (j.rejected || j.expired)) return false;
+      if (q) {
+        const blob = `${j.title} ${j.company} ${j.location} ${j.field} ${j.source} ${j.cycle}`.toLowerCase();
+        if (!blob.includes(q)) return false;
+      }
+      return true;
+    });
+
+    if (sortKey) {
+      view.sort((a, b) => {
+        let av = a[sortKey], bv = b[sortKey];
+        if (typeof av === 'boolean') { av = av ? 1 : 0; bv = bv ? 1 : 0; }
+        av = (av ?? '').toString().toLowerCase();
+        bv = (bv ?? '').toString().toLowerCase();
+        if (av < bv) return sortAsc ? -1 : 1;
+        if (av > bv) return sortAsc ? 1 : -1;
+        return 0;
+      });
+    }
+
+    const tbody = document.getElementById('tbody');
+    const empty = document.getElementById('empty');
+    if (!view.length) {
+      tbody.innerHTML = '';
+      empty.style.display = 'block';
+    } else {
+      empty.style.display = 'none';
+      tbody.innerHTML = view.map(rowHtml).join('');
+    }
+
+    // sort indicators
+    document.querySelectorAll('thead th').forEach(th => {
+      th.classList.remove('sorted', 'asc');
+      if (th.dataset.sort === sortKey) {
+        th.classList.add('sorted');
+        if (sortAsc) th.classList.add('asc');
+      }
+    });
+
+    renderStats();
+  }
+
+  function rowHtml(j) {
+    const cls = j.rejected ? 'status-rejected' : j.expired ? 'status-expired' : j.interview ? 'status-interview' : j.followedUp ? 'status-progress' : j.applied ? 'status-applied' : '';
+    return `<tr class="${cls}" data-id="${j.id}">
+      <td class="star-cell"><button class="star-btn ${j.favorite ? 'is-fav' : ''}" data-favorite="${j.id}" title="Favorite">${j.favorite ? '★' : '☆'}</button></td>
+      <td class="title-cell" data-editable="title">${escapeHtml(j.title)}</td>
+      <td class="company-cell" data-editable="company">${escapeHtml(j.company)}</td>
+      <td data-editable="cycle">${escapeHtml(j.cycle)}</td>
+      <td data-editable="source">${escapeHtml(j.source)}</td>
+      <td data-editable="location">${formatLocation(j)}</td>
+      <td data-editable="pay">${formatPay(j)}</td>
+      <td data-editable="field">${escapeHtml(j.field)}</td>
+      <td><input type="checkbox" data-field="applied" ${j.applied?'checked':''}></td>
+      <td><input type="checkbox" data-field="followedUp" ${j.followedUp?'checked':''}></td>
+      <td><input type="checkbox" data-field="interview" ${j.interview?'checked':''}></td>
+      <td><input type="checkbox" data-field="rejected" ${j.rejected?'checked':''}></td>
+      <td><input type="checkbox" data-field="expired" ${j.expired?'checked':''}></td>
+      <td data-editable="link">${j.link ? `<a href="${escapeAttr(j.link)}" target="_blank" rel="noopener">${linkLabel(j.link)} ↗</a>` : ''}</td>
+      <td data-editable="interviewDateTime">${formatInterviewDT(j)}</td>
+      <td class="delete-cell"><button class="delete-btn" data-delete="${j.id}" title="Delete">🗑</button></td>
+    </tr>`;
+  }
+
+  function renderStats() {
+    const total = jobs.length;
+    const applied = jobs.filter(j=>j.applied).length;
+    const interview = jobs.filter(j=>j.interview).length;
+    const rejected = jobs.filter(j=>j.rejected).length;
+    const active = jobs.filter(j=>j.applied && !j.rejected && !j.expired).length;
+    document.getElementById('stats').innerHTML = `
+      <div class="stat"><div class="num">${total}</div><div class="lab">Total</div></div>
+      <div class="stat"><div class="num">${applied}</div><div class="lab">Applied</div></div>
+      <div class="stat"><div class="num">${active}</div><div class="lab">Active</div></div>
+      <div class="stat"><div class="num">${interview}</div><div class="lab">Interviews</div></div>
+      <div class="stat"><div class="num">${rejected}</div><div class="lab">Rejected</div></div>
+    `;
+  }
+
+  function escapeHtml(s) {
+    return (s ?? '').toString().replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function escapeAttr(s) { return escapeHtml(s); }
+
+  function formatSalary(val) {
+    const digits = val.replace(/[^0-9.]/g, '');
+    if (!digits) return '';
+    const parts = digits.split('.');
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return '$' + (parts.length > 1 ? parts[0] + '.' + parts[1].slice(0, 2) : parts[0]);
+  }
+
+  function formatPay(j) {
+    if (!j.pay) return '';
+    let str = escapeHtml(j.pay);
+    if (j.payType) str += ' <span style="color:var(--muted);font-size:11px">' + escapeHtml(j.payType) + '</span>';
+    return str;
+  }
+
+  function formatLocation(j) {
+    if (!j.location && !j.locationType) return '';
+    let str = j.location ? escapeHtml(j.location) : '';
+    if (j.locationType) str += (str ? ' ' : '') + '<span style="color:var(--muted);font-size:11px">' + escapeHtml(j.locationType) + '</span>';
+    return str;
+  }
+
+  function linkLabel(url) {
+    try { return new URL(url).hostname.replace(/^www\./, ''); }
+    catch { return 'link'; }
+  }
+
+  function formatInterviewDT(j) {
+    if (!j.interviewDate) return '';
+    const d = new Date(j.interviewDate + 'T00:00:00');
+    const month = (d.getMonth() + 1).toString().padStart(2, '0');
+    const day = d.getDate().toString().padStart(2, '0');
+    const year = d.getFullYear();
+    let str = `${month}/${day}/${year}`;
+    if (j.interviewTime) str += ` ${j.interviewTime}`;
+    return escapeHtml(str);
+  }
+
+  // ---- Autocomplete ----
+  const acFields = [
+    { input: 'f-company',  list: 'ac-company',  key: 'company' },
+    { input: 'f-source',   list: 'ac-source',   key: 'source' },
+    { input: 'f-location', list: 'ac-location', key: 'location' },
+    { input: 'f-field',    list: 'ac-field',    key: 'field' },
+  ];
+
+  function getUniqueValues(key) {
+    const vals = new Set();
+    jobs.forEach(j => { if (j[key]) vals.add(j[key]); });
+    return [...vals].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+  }
+
+  function setupAutocomplete({ input, list, key }) {
+    const inputEl = document.getElementById(input);
+    const listEl = document.getElementById(list);
+    let activeIdx = -1;
+
+    function showSuggestions() {
+      const q = inputEl.value.trim().toLowerCase();
+      const all = getUniqueValues(key);
+      const filtered = q ? all.filter(v => v.toLowerCase().includes(q)) : all;
+      activeIdx = -1;
+      if (!filtered.length) { listEl.classList.remove('open'); listEl.innerHTML = ''; return; }
+      listEl.innerHTML = filtered.map(v => `<div class="ac-item">${escapeHtml(v)}</div>`).join('');
+      listEl.classList.add('open');
+    }
+
+    function pick(val) {
+      inputEl.value = val;
+      listEl.classList.remove('open');
+      listEl.innerHTML = '';
+    }
+
+    function updateActive() {
+      const items = listEl.querySelectorAll('.ac-item');
+      items.forEach((el, i) => el.classList.toggle('active', i === activeIdx));
+      if (activeIdx >= 0 && items[activeIdx]) items[activeIdx].scrollIntoView({ block: 'nearest' });
+    }
+
+    inputEl.addEventListener('input', showSuggestions);
+    inputEl.addEventListener('focus', showSuggestions);
+
+    inputEl.addEventListener('keydown', (e) => {
+      const items = listEl.querySelectorAll('.ac-item');
+      if (!items.length) return;
+      if (e.key === 'ArrowDown') { e.preventDefault(); activeIdx = Math.min(activeIdx + 1, items.length - 1); updateActive(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); activeIdx = Math.max(activeIdx - 1, 0); updateActive(); }
+      else if (e.key === 'Enter' && activeIdx >= 0) { e.preventDefault(); pick(items[activeIdx].textContent); }
+      else if (e.key === 'Escape') { listEl.classList.remove('open'); }
+    });
+
+    listEl.addEventListener('mousedown', (e) => {
+      if (e.target.classList.contains('ac-item')) { e.preventDefault(); pick(e.target.textContent); }
+    });
+
+    inputEl.addEventListener('blur', () => {
+      setTimeout(() => { listEl.classList.remove('open'); }, 150);
+    });
+  }
+
+  acFields.forEach(setupAutocomplete);
+
+  // ---- Salary formatting ----
+  document.getElementById('f-pay').addEventListener('blur', function() {
+    this.value = formatSalary(this.value);
+  });
+
+  // ---- Modal ----
+  function openModal(id) {
+    editingId = id;
+    const j = id ? jobs.find(x => x.id === id) : blankJob();
+    document.getElementById('modalTitle').textContent = id ? 'Edit Application' : 'New Application';
+    const editDisplay = id ? '' : 'none';
+    document.querySelectorAll('.edit-only').forEach(el => el.style.display = editDisplay);
+    document.getElementById('f-title').value = j.title || '';
+    document.getElementById('f-company').value = j.company || '';
+    document.getElementById('f-cycle').value = j.cycle || '';
+    document.getElementById('f-source').value = j.source || '';
+    document.getElementById('f-location').value = j.location || '';
+    document.getElementById('f-locationType').value = j.locationType || '';
+    document.getElementById('f-pay').value = j.pay || '';
+    document.getElementById('f-payType').value = j.payType || '';
+    document.getElementById('f-field').value = j.field || '';
+    document.getElementById('f-link').value = j.link || '';
+
+    document.getElementById('f-interviewDate').value = j.interviewDate || '';
+    document.getElementById('f-applied').checked = !!j.applied;
+    document.getElementById('f-followedUp').checked = !!j.followedUp;
+    document.getElementById('f-interview').checked = !!j.interview;
+    document.getElementById('f-rejected').checked = !!j.rejected;
+    document.getElementById('f-expired').checked = !!j.expired;
+    document.getElementById('deleteBtn').style.display = id ? 'inline-block' : 'none';
+    document.getElementById('overlay').classList.add('show');
+  }
+
+  function blankJob() {
+    return {};
+  }
+
+  function closeModal() {
+    document.getElementById('overlay').classList.remove('show');
+    editingId = null;
+  }
+
+  function saveModal() {
+    const data = {
+      title: document.getElementById('f-title').value.trim(),
+      company: document.getElementById('f-company').value.trim(),
+      cycle: document.getElementById('f-cycle').value.trim(),
+      source: document.getElementById('f-source').value.trim(),
+      location: document.getElementById('f-location').value.trim(),
+      locationType: document.getElementById('f-locationType').value,
+      pay: document.getElementById('f-pay').value.trim(),
+      payType: document.getElementById('f-payType').value,
+      field: document.getElementById('f-field').value.trim(),
+      link: document.getElementById('f-link').value.trim(),
+
+      interviewDate: document.getElementById('f-interviewDate').value,
+      applied: document.getElementById('f-applied').checked,
+      followedUp: document.getElementById('f-followedUp').checked,
+      interview: document.getElementById('f-interview').checked,
+      rejected: document.getElementById('f-rejected').checked,
+      expired: document.getElementById('f-expired').checked,
+    };
+    if (!data.title && !data.company) {
+      alert('Please provide at least a title or company.');
+      return;
+    }
+    if (editingId) {
+      const idx = jobs.findIndex(j => j.id === editingId);
+      if (idx >= 0) jobs[idx] = { ...jobs[idx], ...data };
+    } else {
+      jobs.unshift({ id: uid(), tag: '', ...data });
+    }
+    save();
+    populateFilters();
+    render();
+    closeModal();
+  }
+
+  function deleteCurrent() {
+    if (!editingId) return;
+    if (!confirm('Permanently remove this application from the tracker?')) return;
+    jobs = jobs.filter(j => j.id !== editingId);
+    save();
+    populateFilters();
+    render();
+    closeModal();
+  }
+
+  // ---- Events ----
+  document.getElementById('addBtn').onclick = () => openModal(null);
+  document.getElementById('cancelBtn').onclick = closeModal;
+  document.getElementById('saveBtn').onclick = saveModal;
+  document.getElementById('deleteBtn').onclick = deleteCurrent;
+  document.getElementById('overlay').onclick = (e) => {
+    if (e.target.id === 'overlay') closeModal();
+  };
+
+  ['search','filterCycle','filterSource','filterStatus'].forEach(id => {
+    document.getElementById(id).addEventListener('input', render);
+    document.getElementById(id).addEventListener('change', render);
+  });
+
+  document.querySelectorAll('thead th[data-sort]').forEach(th => {
+    th.addEventListener('click', () => {
+      const k = th.dataset.sort;
+      if (sortKey === k) sortAsc = !sortAsc;
+      else { sortKey = k; sortAsc = true; }
+      render();
+    });
+  });
+
+  // Inline delete button
+  document.getElementById('tbody').addEventListener('click', (e) => {
+    const deleteId = e.target.dataset.delete;
+    if (deleteId) {
+      if (!confirm('Permanently remove this application?')) return;
+      jobs = jobs.filter(j => j.id !== deleteId);
+      save();
+      populateFilters();
+      render();
+      return;
+    }
+    const favBtn = e.target.closest('[data-favorite]');
+    if (favBtn) {
+      const favId = favBtn.dataset.favorite;
+      const job = jobs.find(j => j.id === favId);
+      if (job) {
+        job.favorite = !job.favorite;
+        save();
+        favBtn.classList.toggle('is-fav', !!job.favorite);
+        favBtn.textContent = job.favorite ? '★' : '☆';
+      }
+    }
+  });
+
+  document.getElementById('tbody').addEventListener('change', (e) => {
+    if (e.target.matches('input[type="checkbox"][data-field]')) {
+      const tr = e.target.closest('tr');
+      const id = tr.dataset.id;
+      const field = e.target.dataset.field;
+      const job = jobs.find(j => j.id === id);
+      if (job) {
+        job[field] = e.target.checked;
+        save();
+        render();
+      }
+    }
+  });
+
+  // ---- Inline double-click editing ----
+  document.getElementById('tbody').addEventListener('dblclick', (e) => {
+    const td = e.target.closest('td[data-editable]');
+    if (!td || td.classList.contains('inline-editing')) return;
+    const tr = td.closest('tr');
+    const id = tr.dataset.id;
+    const field = td.dataset.editable;
+    const job = jobs.find(j => j.id === id);
+    if (!job) return;
+
+    // Interview DateTime — open custom picker
+    if (field === 'interviewDateTime') {
+      openDateTimePicker(td, job);
+      return;
+    }
+
+    // Pay — floating popup editor
+    if (field === 'pay') {
+      openPayPopup(td, job);
+      return;
+    }
+
+    // Location — floating popup editor
+    if (field === 'location') {
+      openLocationPopup(td, job);
+      return;
+    }
+
+    const oldVal = job[field] || '';
+    td.classList.add('inline-editing');
+    td.innerHTML = `<input type="text" value="${escapeAttr(oldVal)}" />`;
+    const input = td.querySelector('input');
+    input.focus();
+    input.select();
+
+    function commit() {
+      const newVal = input.value.trim();
+      job[field] = newVal;
+      save();
+      td.classList.remove('inline-editing');
+      if (field === 'link') {
+        td.innerHTML = newVal ? `<a href="${escapeAttr(newVal)}" target="_blank" rel="noopener">${linkLabel(newVal)} ↗</a>` : '';
+      } else {
+        td.textContent = newVal;
+      }
+    }
+
+    function cancel() {
+      td.classList.remove('inline-editing');
+      if (field === 'link') {
+        td.innerHTML = oldVal ? `<a href="${escapeAttr(oldVal)}" target="_blank" rel="noopener">${linkLabel(oldVal)} ↗</a>` : '';
+      } else {
+        td.textContent = oldVal;
+      }
+    }
+
+    input.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') { ev.preventDefault(); commit(); }
+      else if (ev.key === 'Escape') { ev.preventDefault(); cancel(); }
+    });
+    input.addEventListener('blur', commit);
+  });
+
+  // ---- Pay Popup ----
+  let activePayPopup = null;
+
+  function closePayPopup() {
+    if (activePayPopup) { activePayPopup.remove(); activePayPopup = null; }
+  }
+
+  function openPayPopup(td, job) {
+    closePayPopup();
+    closeDateTimePicker();
+    closeLocationPopup();
+
+    const payTypeOpts = ['', 'per hour', 'per month', 'per year'];
+    const selOpts = payTypeOpts.map(v => `<option value="${v}" ${(job.payType || '') === v ? 'selected' : ''}>${v || '—'}</option>`).join('');
+
+    const popup = document.createElement('div');
+    popup.className = 'pay-popup';
+    popup.innerHTML = `
+      <div class="pay-popup-label">Amount</div>
+      <input type="text" id="pp-amount" value="${escapeAttr(job.pay || '')}" placeholder="$0" />
+      <div class="pay-popup-label">Pay Type</div>
+      <select id="pp-type">${selOpts}</select>
+      <div class="pay-popup-actions">
+        <button id="pp-cancel">Cancel</button>
+        <button class="primary" id="pp-save">Save</button>
+      </div>
+    `;
+
+    activePayPopup = popup;
+    document.body.appendChild(popup);
+
+    // Position near the cell
+    const rect = td.getBoundingClientRect();
+    let top = rect.bottom + 4;
+    let left = rect.left;
+    const pw = popup.offsetWidth || 280;
+    const ph = popup.offsetHeight || 220;
+    if (left + pw > window.innerWidth) left = window.innerWidth - pw - 8;
+    if (left < 8) left = 8;
+    if (top + ph > window.innerHeight) top = rect.top - ph - 4;
+    popup.style.top = top + 'px';
+    popup.style.left = left + 'px';
+
+    const amountInput = popup.querySelector('#pp-amount');
+    amountInput.focus();
+    amountInput.select();
+
+    // Live format on blur within popup
+    amountInput.addEventListener('blur', (ev) => {
+      if (popup.contains(ev.relatedTarget)) {
+        amountInput.value = formatSalary(amountInput.value);
+        return;
+      }
+    });
+
+    popup.querySelector('#pp-save').addEventListener('click', () => {
+      job.pay = formatSalary(amountInput.value);
+      job.payType = popup.querySelector('#pp-type').value;
+      save();
+      td.innerHTML = formatPay(job);
+      closePayPopup();
+    });
+
+    popup.querySelector('#pp-cancel').addEventListener('click', () => {
+      closePayPopup();
+    });
+
+    amountInput.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') { ev.preventDefault(); popup.querySelector('#pp-save').click(); }
+      else if (ev.key === 'Escape') { ev.preventDefault(); closePayPopup(); }
+    });
+    popup.querySelector('#pp-type').addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') { ev.preventDefault(); popup.querySelector('#pp-save').click(); }
+      else if (ev.key === 'Escape') { ev.preventDefault(); closePayPopup(); }
+    });
+
+    // Close on outside click
+    setTimeout(() => {
+      document.addEventListener('mousedown', function closer(ev) {
+        if (!popup.contains(ev.target) && ev.target !== td) {
+          closePayPopup();
+          document.removeEventListener('mousedown', closer);
+        }
+      });
+    }, 0);
+  }
+
+  // ---- Location Popup ----
+  let activeLocationPopup = null;
+
+  function closeLocationPopup() {
+    if (activeLocationPopup) { activeLocationPopup.remove(); activeLocationPopup = null; }
+  }
+
+  function openLocationPopup(td, job) {
+    closeLocationPopup();
+    closePayPopup();
+    closeDateTimePicker();
+
+    const locTypeOpts = ['', 'In-person', 'Hybrid', 'Remote'];
+    const selOpts = locTypeOpts.map(v => `<option value="${v}" ${(job.locationType || '') === v ? 'selected' : ''}>${v || '—'}</option>`).join('');
+
+    const popup = document.createElement('div');
+    popup.className = 'pay-popup';
+    popup.innerHTML = `
+      <div class="pay-popup-label">Location</div>
+      <input type="text" id="lp-location" value="${escapeAttr(job.location || '')}" />
+      <div class="pay-popup-label">Type</div>
+      <select id="lp-type">${selOpts}</select>
+      <div class="pay-popup-actions">
+        <button id="lp-cancel">Cancel</button>
+        <button class="primary" id="lp-save">Save</button>
+      </div>
+    `;
+
+    activeLocationPopup = popup;
+    document.body.appendChild(popup);
+
+    const rect = td.getBoundingClientRect();
+    let top = rect.bottom + 4;
+    let left = rect.left;
+    const pw = popup.offsetWidth || 280;
+    const ph = popup.offsetHeight || 220;
+    if (left + pw > window.innerWidth) left = window.innerWidth - pw - 8;
+    if (left < 8) left = 8;
+    if (top + ph > window.innerHeight) top = rect.top - ph - 4;
+    popup.style.top = top + 'px';
+    popup.style.left = left + 'px';
+
+    const locInput = popup.querySelector('#lp-location');
+    locInput.focus();
+    locInput.select();
+
+    popup.querySelector('#lp-save').addEventListener('click', () => {
+      job.location = locInput.value.trim();
+      job.locationType = popup.querySelector('#lp-type').value;
+      save();
+      td.innerHTML = formatLocation(job);
+      closeLocationPopup();
+    });
+
+    popup.querySelector('#lp-cancel').addEventListener('click', () => {
+      closeLocationPopup();
+    });
+
+    locInput.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') { ev.preventDefault(); popup.querySelector('#lp-save').click(); }
+      else if (ev.key === 'Escape') { ev.preventDefault(); closeLocationPopup(); }
+    });
+    popup.querySelector('#lp-type').addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') { ev.preventDefault(); popup.querySelector('#lp-save').click(); }
+      else if (ev.key === 'Escape') { ev.preventDefault(); closeLocationPopup(); }
+    });
+
+    setTimeout(() => {
+      document.addEventListener('mousedown', function closer(ev) {
+        if (!popup.contains(ev.target) && ev.target !== td) {
+          closeLocationPopup();
+          document.removeEventListener('mousedown', closer);
+        }
+      });
+    }, 0);
+  }
+
+  // ---- DateTime Picker ----
+  let activePicker = null;
+
+  function closeDateTimePicker() {
+    if (activePicker) { activePicker.remove(); activePicker = null; }
+  }
+
+  function openDateTimePicker(td, job) {
+    closeDateTimePicker();
+    closePayPopup();
+    closeLocationPopup();
+
+    // Parse existing values
+    let selDate = job.interviewDate ? new Date(job.interviewDate + 'T00:00:00') : new Date();
+    let viewYear = selDate.getFullYear();
+    let viewMonth = selDate.getMonth();
+    let selHour = 9, selMin = 0, selAmPm = 'AM';
+
+    if (job.interviewTime) {
+      const m = job.interviewTime.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+      if (m) { selHour = parseInt(m[1]); selMin = parseInt(m[2]); selAmPm = m[3].toUpperCase(); }
+    }
+
+    const picker = document.createElement('div');
+    picker.className = 'dt-picker';
+    activePicker = picker;
+
+    function renderPicker() {
+      const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      const dows = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+      const today = new Date();
+      const firstDay = new Date(viewYear, viewMonth, 1).getDay();
+      const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+      const daysInPrev = new Date(viewYear, viewMonth, 0).getDate();
+
+      let calCells = '';
+      dows.forEach(d => { calCells += `<div class="dt-dow">${d}</div>`; });
+
+      // Previous month tail
+      for (let i = firstDay - 1; i >= 0; i--) {
+        calCells += `<div class="dt-day other-month" data-day="${daysInPrev - i}" data-offset="-1">${daysInPrev - i}</div>`;
+      }
+      // Current month
+      for (let d = 1; d <= daysInMonth; d++) {
+        const isToday = d === today.getDate() && viewMonth === today.getMonth() && viewYear === today.getFullYear();
+        const isSel = job.interviewDate && d === selDate.getDate() && viewMonth === selDate.getMonth() && viewYear === selDate.getFullYear();
+        const cls = [isToday ? 'today' : '', isSel ? 'selected' : ''].filter(Boolean).join(' ');
+        calCells += `<div class="dt-day ${cls}" data-day="${d}" data-offset="0">${d}</div>`;
+      }
+      // Next month head
+      const totalCells = firstDay + daysInMonth;
+      const remaining = (7 - (totalCells % 7)) % 7;
+      for (let d = 1; d <= remaining; d++) {
+        calCells += `<div class="dt-day other-month" data-day="${d}" data-offset="1">${d}</div>`;
+      }
+
+      // Hour options
+      let hourOpts = '';
+      for (let h = 1; h <= 12; h++) {
+        hourOpts += `<option value="${h}" ${h === selHour ? 'selected' : ''}>${h}</option>`;
+      }
+      // Minute options (5 min increments)
+      let minOpts = '';
+      for (let m = 0; m < 60; m += 5) {
+        const mv = m.toString().padStart(2, '0');
+        minOpts += `<option value="${m}" ${m === selMin ? 'selected' : ''}>${mv}</option>`;
+      }
+
+      picker.innerHTML = `
+        <div class="dt-cal">
+          <div class="dt-cal-header">
+            <button data-nav="prev">◀</button>
+            <span>${months[viewMonth]} ${viewYear}</span>
+            <button data-nav="next">▶</button>
+          </div>
+          <div class="dt-cal-grid">${calCells}</div>
+        </div>
+        <div class="dt-time">
+          <div class="dt-time-label">Time</div>
+          <div class="dt-time-selects">
+            <select id="dt-hour">${hourOpts}</select>
+            <span class="dt-colon">:</span>
+            <select id="dt-min">${minOpts}</select>
+            <select id="dt-ampm" class="dt-ampm">
+              <option value="AM" ${selAmPm === 'AM' ? 'selected' : ''}>AM</option>
+              <option value="PM" ${selAmPm === 'PM' ? 'selected' : ''}>PM</option>
+            </select>
+          </div>
+          <div class="dt-actions">
+            <button id="dt-clear">Clear</button>
+            <button class="primary" id="dt-save">Save</button>
+          </div>
+        </div>
+      `;
+    }
+
+    renderPicker();
+    document.body.appendChild(picker);
+
+    // Position near the cell
+    const rect = td.getBoundingClientRect();
+    let top = rect.bottom + 4;
+    let left = rect.left;
+    // Keep in viewport
+    const pw = picker.offsetWidth || 480;
+    const ph = picker.offsetHeight || 320;
+    if (left + pw > window.innerWidth) left = window.innerWidth - pw - 8;
+    if (left < 8) left = 8;
+    if (top + ph > window.innerHeight) top = rect.top - ph - 4;
+    picker.style.top = top + 'px';
+    picker.style.left = left + 'px';
+
+    // Events
+    picker.addEventListener('click', (ev) => {
+      const nav = ev.target.dataset.nav;
+      if (nav === 'prev') { viewMonth--; if (viewMonth < 0) { viewMonth = 11; viewYear--; } renderPicker(); reposition(); return; }
+      if (nav === 'next') { viewMonth++; if (viewMonth > 11) { viewMonth = 0; viewYear++; } renderPicker(); reposition(); return; }
+
+      if (ev.target.classList.contains('dt-day')) {
+        const day = parseInt(ev.target.dataset.day);
+        const offset = parseInt(ev.target.dataset.offset);
+        let m = viewMonth + offset;
+        let y = viewYear;
+        if (m < 0) { m = 11; y--; } else if (m > 11) { m = 0; y++; }
+        selDate = new Date(y, m, day);
+        viewYear = y; viewMonth = m;
+        renderPicker(); reposition();
+        return;
+      }
+
+      if (ev.target.id === 'dt-save') {
+        selHour = parseInt(picker.querySelector('#dt-hour').value);
+        selMin = parseInt(picker.querySelector('#dt-min').value);
+        selAmPm = picker.querySelector('#dt-ampm').value;
+        const yy = selDate.getFullYear();
+        const mm = (selDate.getMonth() + 1).toString().padStart(2, '0');
+        const dd = selDate.getDate().toString().padStart(2, '0');
+        job.interviewDate = `${yy}-${mm}-${dd}`;
+        job.interviewTime = `${selHour}:${selMin.toString().padStart(2, '0')} ${selAmPm}`;
+        save();
+        td.innerHTML = formatInterviewDT(job);
+        closeDateTimePicker();
+        return;
+      }
+
+      if (ev.target.id === 'dt-clear') {
+        job.interviewDate = '';
+        job.interviewTime = '';
+        save();
+        td.innerHTML = '';
+        closeDateTimePicker();
+        return;
+      }
+    });
+
+    // Sync time selects on change
+    picker.addEventListener('change', (ev) => {
+      if (ev.target.id === 'dt-hour') selHour = parseInt(ev.target.value);
+      if (ev.target.id === 'dt-min') selMin = parseInt(ev.target.value);
+      if (ev.target.id === 'dt-ampm') selAmPm = ev.target.value;
+    });
+
+    function reposition() {
+      const r = td.getBoundingClientRect();
+      let t = r.bottom + 4;
+      let l = r.left;
+      const pw2 = picker.offsetWidth || 480;
+      const ph2 = picker.offsetHeight || 320;
+      if (l + pw2 > window.innerWidth) l = window.innerWidth - pw2 - 8;
+      if (l < 8) l = 8;
+      if (t + ph2 > window.innerHeight) t = r.top - ph2 - 4;
+      picker.style.top = t + 'px';
+      picker.style.left = l + 'px';
+    }
+
+    // Close on outside click
+    setTimeout(() => {
+      document.addEventListener('mousedown', function closer(ev) {
+        if (!picker.contains(ev.target) && ev.target !== td) {
+          closeDateTimePicker();
+          document.removeEventListener('mousedown', closer);
+        }
+      });
+    }, 0);
+  }
+
+  // Export / Import
+  document.getElementById('exportBtn').onclick = () => {
+    const blob = new Blob([JSON.stringify(jobs, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const stamp = new Date().toISOString().slice(0,10);
+    a.download = `aphra-jobs-${stamp}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+  document.getElementById('importBtn').onclick = () => document.getElementById('importFile').click();
+  document.getElementById('importFile').onchange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(reader.result);
+        if (!Array.isArray(data)) throw new Error('Invalid file');
+        if (!confirm(`Import ${data.length} jobs? They will be added to your current list.`)) return;
+        const existingIds = new Set(jobs.map(j => j.id));
+        const incoming = data.map(j => {
+          const id = (j.id && !existingIds.has(j.id)) ? j.id : uid();
+          existingIds.add(id);
+          return { ...j, id };
+        });
+        jobs = [...incoming, ...jobs];
+        save();
+        populateFilters();
+        render();
+      } catch (err) {
+        alert('Could not import: ' + err.message);
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  // Keyboard: ESC to close modal
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeModal();
+  });
+
+  // Forward horizontal scroll from anywhere on the page to the table
+  const tableWrap = document.querySelector('.table-wrap');
+  window.addEventListener('wheel', (e) => {
+    if (tableWrap.contains(e.target)) return;
+    if (Math.abs(e.deltaX) > 0) {
+      tableWrap.scrollLeft += e.deltaX;
+    }
+    // Shift+scroll or trackpad horizontal
+    if (e.shiftKey && Math.abs(e.deltaY) > 0) {
+      tableWrap.scrollLeft += e.deltaY;
+    }
+  }, { passive: true });
+
+  // =================================================================
+  //  MESSAGES TAB
+  // =================================================================
+  const MSG_KEY = 'aphra_messages_v1';
+  const VIEW_KEY = 'aphra_view';
+  let conversations = [];
+  let activeConvoId = null;
+  let activeView = localStorage.getItem(VIEW_KEY) || 'jobs';
+  let composerDir = 'me';
+
+  function muid(prefix) {
+    return prefix + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+  }
+
+  function loadMessages() {
+    const stored = localStorage.getItem(MSG_KEY);
+    if (stored) {
+      try { conversations = JSON.parse(stored); }
+      catch { conversations = []; }
+    }
+    populateMsgFilters();
+    renderMessages();
+  }
+
+  function saveMessages() {
+    localStorage.setItem(MSG_KEY, JSON.stringify(conversations));
+  }
+
+  function populateMsgFilters() {
+    const platforms = new Set();
+    conversations.forEach(c => { if (c.platform) platforms.add(c.platform); });
+    fillSelect('msgFilterPlatform', platforms, 'All Platforms');
+  }
+
+  function getMsgUniqueValues(key) {
+    const vals = new Set();
+    conversations.forEach(c => { if (c[key]) vals.add(c[key]); });
+    return [...vals].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+  }
+
+  function lastMessage(c) {
+    return c.messages && c.messages.length ? c.messages[c.messages.length - 1] : null;
+  }
+
+  function lastDirection(c) {
+    const m = lastMessage(c);
+    return m ? m.from : null;
+  }
+
+  function lastActivity(c) {
+    const m = lastMessage(c);
+    return m ? new Date(m.ts).getTime() : 0;
+  }
+
+  function relTime(iso) {
+    if (!iso) return '';
+    const then = new Date(iso).getTime();
+    const diff = Date.now() - then;
+    if (diff < 60_000) return 'now';
+    const mins = Math.floor(diff / 60_000);
+    if (mins < 60) return mins + 'm';
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return hrs + 'h';
+    const days = Math.floor(hrs / 24);
+    if (days < 7) return days + 'd';
+    const wks = Math.floor(days / 7);
+    if (wks < 5) return wks + 'w';
+    const mos = Math.floor(days / 30);
+    if (mos < 12) return mos + 'mo';
+    return Math.floor(days / 365) + 'y';
+  }
+
+  function purposeLabel(p) {
+    if (!p || !p.type) return 'COLD';
+    if (p.type === 'job') {
+      const j = jobs.find(x => x.id === p.jobId);
+      if (!j) return 'JOB';
+      return 'JOB · ' + (j.title || j.company || 'untitled');
+    }
+    if (p.type === 'company') return 'CO · ' + (p.company || '?');
+    if (p.type === 'referral') return 'REF · ' + (p.company || '?');
+    if (p.type === 'networking') return 'NET' + (p.company ? ' · ' + p.company : '');
+    return 'COLD';
+  }
+
+  function renderMessages() {
+    renderConvoList();
+    renderThread();
+    renderStats();
+  }
+
+  function renderConvoList() {
+    const list = document.getElementById('convoList');
+    const q = (document.getElementById('msgSearch').value || '').trim().toLowerCase();
+    const fp = document.getElementById('msgFilterPlatform').value;
+    const fpu = document.getElementById('msgFilterPurpose').value;
+    const fst = document.getElementById('msgFilterStatus').value;
+
+    let view = conversations.filter(c => {
+      if (fp && c.platform !== fp) return false;
+      if (fpu && (c.purpose?.type || 'cold') !== fpu) return false;
+      if (fst && c.status !== fst) return false;
+      if (q) {
+        const lastBody = (lastMessage(c)?.body || '');
+        const blob = `${c.contactName} ${c.contactRole} ${c.platform} ${c.notes || ''} ${lastBody}`.toLowerCase();
+        if (!blob.includes(q)) return false;
+      }
+      return true;
+    });
+
+    // Split into "their move" and "waiting on them" (terminal statuses pinned to bottom)
+    const terminal = new Set(['ghosted', 'dead', 'complete']);
+    const theirMove = [];
+    const waiting = [];
+    const dormant = [];
+    for (const c of view) {
+      if (terminal.has(c.status)) { dormant.push(c); continue; }
+      if (lastDirection(c) === 'them') theirMove.push(c);
+      else waiting.push(c);
+    }
+    const byActivity = (a, b) => lastActivity(b) - lastActivity(a);
+    theirMove.sort(byActivity);
+    waiting.sort(byActivity);
+    dormant.sort(byActivity);
+
+    if (!view.length) {
+      list.innerHTML = '<div class="convo-empty">◆ No conversations yet ◆<br><br>Click <b>+ New Conversation</b> above to start.</div>';
+      return;
+    }
+
+    function sectionHtml(label, rows) {
+      if (!rows.length) return '';
+      return `<div class="convo-section">
+        <div class="convo-section-header">${label} <span class="count">${rows.length}</span></div>
+        ${rows.map(convoRowHtml).join('')}
+      </div>`;
+    }
+
+    list.innerHTML =
+      sectionHtml('Their Move', theirMove) +
+      sectionHtml('Waiting On Them', waiting) +
+      sectionHtml('Dormant', dormant);
+  }
+
+  function convoRowHtml(c) {
+    const last = lastMessage(c);
+    const snippet = last ? (last.from === 'me' ? '↪ ' : '') + (last.body || '').slice(0, 60) : '— no messages —';
+    const selected = c.id === activeConvoId ? ' selected' : '';
+    const purposeType = c.purpose?.type || 'cold';
+    const statusCls = ' s-' + (c.status || 'sent');
+    return `<div class="convo-row${selected}${statusCls}" data-convo="${c.id}">
+      <div class="cr-name">${escapeHtml(c.contactName || '(no name)')}</div>
+      <div class="cr-time">${relTime(last?.ts)}</div>
+      <div class="cr-snippet">${escapeHtml(snippet)}</div>
+      <div class="cr-badges">
+        <span class="purpose-badge ${purposeType}">${escapeHtml(purposeLabel(c.purpose))}</span>
+        <span class="purpose-badge">${escapeHtml(c.platform || 'No platform')}</span>
+      </div>
+    </div>`;
+  }
+
+  function renderThread() {
+    const thread = document.getElementById('convoThread');
+    const c = conversations.find(x => x.id === activeConvoId);
+    // reset and apply current status class
+    thread.className = 'convo-thread';
+    if (c && c.status) thread.classList.add('s-' + c.status);
+    if (!c) {
+      thread.innerHTML = '<div class="convo-thread-empty">◆ Select a conversation, or start a new one →</div>';
+      return;
+    }
+    const purposeType = c.purpose?.type || 'cold';
+    const bubbles = (c.messages || []).map((m, idx) => `
+      <div class="msg-row ${m.from}" data-msg-idx="${idx}">
+        <div class="msg-tag">${m.from === 'me' ? 'You Sent' : 'They Replied'}</div>
+        <div class="msg-body" data-msg-body>${escapeHtml(m.body || '')}</div>
+        <div class="msg-meta">${relTime(m.ts)}</div>
+      </div>
+    `).join('');
+
+    thread.innerHTML = `
+      <div class="thread-header">
+        <div>
+          <div class="th-name">${escapeHtml(c.contactName || '(no name)')}</div>
+          <div class="th-meta">${escapeHtml(c.contactRole || '—')} · ${escapeHtml(c.platform || 'no platform')}</div>
+        </div>
+        <span class="purpose-badge ${purposeType}" id="thPurpose" title="Click to edit">${escapeHtml(purposeLabel(c.purpose))}</span>
+        <span class="status-pill ${c.status || 'sent'}" id="thStatus" title="Click to cycle">${(c.status || 'sent').toUpperCase()}</span>
+        <div class="th-spacer"></div>
+        <button class="th-action" id="thEdit">Edit</button>
+        <button class="th-action danger" id="thDelete">Delete</button>
+      </div>
+      <div class="bubble-list" id="bubbleList">
+        ${bubbles || '<div class="convo-thread-empty" style="height:100%">◆ No messages yet — log one below ◆</div>'}
+      </div>
+      <div class="composer">
+        <div class="composer-row">
+          <div class="composer-left">
+            <div class="dir-toggle" id="composerDir">
+              <button type="button" data-dir="me" class="${composerDir==='me'?'active':''}">I sent</button>
+              <button type="button" data-dir="them" class="${composerDir==='them'?'active':''}">They replied</button>
+            </div>
+            <button type="button" id="composerBullet" class="bullet-btn" title="Toggle bullet on current line (⌘+.)">•</button>
+          </div>
+          <span class="hint">⌘+Enter to log</span>
+        </div>
+        <textarea id="composerBody" placeholder="Type the message…"></textarea>
+        <div class="composer-row">
+          <span class="hint">Logged messages are persisted locally</span>
+          <button class="primary" id="composerLog">Log Message</button>
+        </div>
+      </div>
+    `;
+
+    // wire up dynamic elements
+    document.getElementById('composerLog').onclick = logComposerMessage;
+    const composerBodyEl = document.getElementById('composerBody');
+    composerBodyEl.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        e.preventDefault();
+        logComposerMessage();
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key === '.') {
+        e.preventDefault();
+        toggleBulletOnLine(composerBodyEl);
+        return;
+      }
+      if (e.key === 'Enter' && !e.shiftKey && !e.metaKey && !e.ctrlKey) {
+        handleBulletEnter(e, composerBodyEl);
+      }
+    });
+    document.getElementById('composerBullet').onclick = () => {
+      toggleBulletOnLine(composerBodyEl);
+      composerBodyEl.focus();
+    };
+    document.querySelectorAll('#composerDir button').forEach(btn => {
+      btn.onclick = () => {
+        composerDir = btn.dataset.dir;
+        document.querySelectorAll('#composerDir button').forEach(b => b.classList.toggle('active', b.dataset.dir === composerDir));
+      };
+    });
+    document.getElementById('thStatus').onclick = cycleStatus;
+    document.getElementById('thEdit').onclick = () => openConvoModal(c.id);
+    document.getElementById('thDelete').onclick = () => {
+      if (!confirm('Delete this conversation and all its messages?')) return;
+      conversations = conversations.filter(x => x.id !== c.id);
+      activeConvoId = null;
+      saveMessages();
+      renderMessages();
+    };
+    document.getElementById('thPurpose').onclick = () => openConvoModal(c.id);
+
+    // Inline edit message bodies (double-click)
+    document.querySelectorAll('#bubbleList .msg-body').forEach((bodyEl) => {
+      bodyEl.addEventListener('dblclick', () => beginEditBubble(c, bodyEl));
+    });
+  }
+
+  // ---- Bullet formatting in composer ----
+  const BULLET = '• ';
+  function getLineBounds(text, caret) {
+    const start = text.lastIndexOf('\n', caret - 1) + 1;
+    let end = text.indexOf('\n', caret);
+    if (end === -1) end = text.length;
+    return { start, end };
+  }
+  function toggleBulletOnLine(ta) {
+    const { start, end } = getLineBounds(ta.value, ta.selectionStart);
+    const line = ta.value.slice(start, end);
+    let newLine, caretShift;
+    if (line.startsWith(BULLET)) {
+      newLine = line.slice(BULLET.length);
+      caretShift = -BULLET.length;
+    } else {
+      newLine = BULLET + line;
+      caretShift = BULLET.length;
+    }
+    const before = ta.value.slice(0, start);
+    const after = ta.value.slice(end);
+    ta.value = before + newLine + after;
+    const caret = Math.max(start, ta.selectionStart + caretShift);
+    ta.setSelectionRange(caret, caret);
+  }
+  function handleBulletEnter(e, ta) {
+    const caret = ta.selectionStart;
+    if (caret !== ta.selectionEnd) return; // selection: leave default
+    const { start, end } = getLineBounds(ta.value, caret);
+    const line = ta.value.slice(start, end);
+    if (!line.startsWith(BULLET)) return;
+    // empty bullet line → exit list (remove the bullet, no new line)
+    if (line === BULLET || line.trim() === '•') {
+      e.preventDefault();
+      const before = ta.value.slice(0, start);
+      const after = ta.value.slice(end);
+      ta.value = before + after;
+      ta.setSelectionRange(start, start);
+      return;
+    }
+    // continue list: insert newline + bullet
+    e.preventDefault();
+    const before = ta.value.slice(0, caret);
+    const after = ta.value.slice(caret);
+    const insert = '\n' + BULLET;
+    ta.value = before + insert + after;
+    const newCaret = caret + insert.length;
+    ta.setSelectionRange(newCaret, newCaret);
+  }
+
+  function beginEditBubble(c, bubbleEl) {
+    if (bubbleEl.classList.contains('editing')) return;
+    const row = bubbleEl.closest('[data-msg-idx]');
+    const idx = +row.dataset.msgIdx;
+    const msg = c.messages[idx];
+    if (!msg) return;
+    const original = msg.body || '';
+    const ta = document.createElement('textarea');
+    ta.className = 'bubble-edit';
+    ta.value = original;
+    bubbleEl.replaceWith(ta);
+    ta.focus();
+    ta.select();
+    let done = false;
+    function commit() {
+      if (done) return; done = true;
+      msg.body = ta.value;
+      saveMessages();
+      renderMessages();
+    }
+    function cancel() {
+      if (done) return; done = true;
+      renderMessages();
+    }
+    ta.addEventListener('blur', commit);
+    ta.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); cancel(); }
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); ta.blur(); }
+    });
+  }
+
+  function logComposerMessage() {
+    const c = conversations.find(x => x.id === activeConvoId);
+    if (!c) return;
+    const body = document.getElementById('composerBody').value.trim();
+    if (!body) return;
+    c.messages = c.messages || [];
+    c.messages.push({
+      id: muid('m'),
+      ts: new Date().toISOString(),
+      from: composerDir,
+      body
+    });
+    // Heuristic status update
+    if (composerDir === 'them') c.status = 'replied';
+    else if (c.status === 'replied') c.status = 'sent';
+    else if (!c.status) c.status = 'sent';
+    saveMessages();
+    renderMessages();
+  }
+
+  function cycleStatus() {
+    const c = conversations.find(x => x.id === activeConvoId);
+    if (!c) return;
+    const order = ['sent', 'replied', 'scheduled', 'complete', 'ghosted', 'dead'];
+    const idx = order.indexOf(c.status || 'sent');
+    c.status = order[(idx + 1) % order.length];
+    saveMessages();
+    renderMessages();
+  }
+
+  // ---- Conversation modal ----
+  let editingConvoId = null;
+  let convoModalDir = 'me';
+
+  function openConvoModal(id) {
+    editingConvoId = id;
+    const c = id ? conversations.find(x => x.id === id) : null;
+    document.getElementById('convoModalTitle').textContent = id ? 'Edit Conversation' : 'New Conversation';
+    document.getElementById('cf-name').value = c?.contactName || '';
+    document.getElementById('cf-role').value = c?.contactRole || '';
+    document.getElementById('cf-platform').value = c?.platform || '';
+    document.getElementById('cf-field').value = c?.contactField || '';
+    document.getElementById('cf-status').value = c?.status || 'sent';
+    document.getElementById('cf-purposeType').value = c?.purpose?.type || 'job';
+    if (c?.purpose?.type === 'job') {
+      const j = jobs.find(x => x.id === c.purpose.jobId);
+      document.getElementById('cf-purposeTarget').value = j ? (j.title + ' @ ' + j.company) : '';
+    } else {
+      document.getElementById('cf-purposeTarget').value = c?.purpose?.company || '';
+    }
+    document.getElementById('cf-firstMsg').value = '';
+    document.getElementById('cf-firstMsg').parentElement.style.display = id ? 'none' : '';
+    convoModalDir = 'me';
+    document.querySelectorAll('#cf-dirToggle button').forEach(b => b.classList.toggle('active', b.dataset.dir === 'me'));
+    document.getElementById('convoDeleteBtn').style.display = id ? 'inline-block' : 'none';
+    updatePurposeTargetVisibility();
+    document.getElementById('convoOverlay').classList.add('show');
+  }
+
+  function closeConvoModal() {
+    document.getElementById('convoOverlay').classList.remove('show');
+    editingConvoId = null;
+  }
+
+  function updatePurposeTargetVisibility() {
+    const t = document.getElementById('cf-purposeType').value;
+    const wrap = document.getElementById('cf-purposeTargetWrap');
+    const input = document.getElementById('cf-purposeTarget');
+    if (t === 'cold') {
+      wrap.style.display = 'none';
+    } else {
+      wrap.style.display = '';
+      if (t === 'job') input.placeholder = 'Type job title or company…';
+      else if (t === 'company') input.placeholder = 'Company name…';
+      else if (t === 'networking') input.placeholder = 'Company or context (optional)…';
+      else input.placeholder = 'Company for referral…';
+    }
+  }
+
+  function saveConvoModal() {
+    const name = document.getElementById('cf-name').value.trim();
+    if (!name) { alert('Please provide a contact name.'); return; }
+    const role = document.getElementById('cf-role').value.trim();
+    const platform = document.getElementById('cf-platform').value.trim();
+    const contactField = document.getElementById('cf-field').value.trim();
+    const status = document.getElementById('cf-status').value;
+    const purposeType = document.getElementById('cf-purposeType').value;
+    const targetRaw = document.getElementById('cf-purposeTarget').value.trim();
+
+    const purpose = { type: purposeType };
+    if (purposeType === 'job') {
+      const match = jobs.find(j =>
+        targetRaw && (
+          (j.title + ' @ ' + j.company).toLowerCase() === targetRaw.toLowerCase() ||
+          j.title?.toLowerCase() === targetRaw.toLowerCase() ||
+          j.company?.toLowerCase() === targetRaw.toLowerCase()
+        )
+      );
+      if (match) purpose.jobId = match.id;
+      else if (targetRaw) purpose.company = targetRaw;
+    } else if (purposeType === 'company' || purposeType === 'referral' || purposeType === 'networking') {
+      purpose.company = targetRaw;
+    }
+
+    if (editingConvoId) {
+      const c = conversations.find(x => x.id === editingConvoId);
+      if (c) {
+        c.contactName = name;
+        c.contactRole = role;
+        c.platform = platform;
+        c.contactField = contactField;
+        c.status = status;
+        c.purpose = purpose;
+      }
+    } else {
+      const firstMsg = document.getElementById('cf-firstMsg').value.trim();
+      const convo = {
+        id: muid('c'),
+        contactName: name,
+        contactRole: role,
+        platform,
+        contactField,
+        purpose,
+        status,
+        notes: '',
+        starred: false,
+        messages: []
+      };
+      if (firstMsg) {
+        convo.messages.push({
+          id: muid('m'),
+          ts: new Date().toISOString(),
+          from: convoModalDir,
+          body: firstMsg
+        });
+        if (convoModalDir === 'them') convo.status = 'replied';
+      }
+      conversations.unshift(convo);
+      activeConvoId = convo.id;
+    }
+    saveMessages();
+    populateMsgFilters();
+    renderMessages();
+    closeConvoModal();
+  }
+
+  function deleteConvo() {
+    if (!editingConvoId) return;
+    if (!confirm('Delete this conversation and all its messages?')) return;
+    conversations = conversations.filter(c => c.id !== editingConvoId);
+    if (activeConvoId === editingConvoId) activeConvoId = null;
+    saveMessages();
+    renderMessages();
+    closeConvoModal();
+  }
+
+  // ---- Autocomplete for conversation modal ----
+  function setupMsgAutocomplete({ input, list, source }) {
+    const inputEl = document.getElementById(input);
+    const listEl = document.getElementById(list);
+    let activeIdx = -1;
+    function show() {
+      const q = inputEl.value.trim().toLowerCase();
+      const all = source();
+      const filtered = q ? all.filter(v => v.toLowerCase().includes(q)) : all;
+      activeIdx = -1;
+      if (!filtered.length) { listEl.classList.remove('open'); listEl.innerHTML = ''; return; }
+      listEl.innerHTML = filtered.map(v => `<div class="ac-item">${escapeHtml(v)}</div>`).join('');
+      listEl.classList.add('open');
+    }
+    function pick(v) { inputEl.value = v; listEl.classList.remove('open'); }
+    inputEl.addEventListener('input', show);
+    inputEl.addEventListener('focus', show);
+    inputEl.addEventListener('keydown', (e) => {
+      const items = listEl.querySelectorAll('.ac-item');
+      if (!items.length) return;
+      if (e.key === 'ArrowDown') { e.preventDefault(); activeIdx = Math.min(activeIdx + 1, items.length - 1); items.forEach((el, i) => el.classList.toggle('active', i === activeIdx)); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); activeIdx = Math.max(activeIdx - 1, 0); items.forEach((el, i) => el.classList.toggle('active', i === activeIdx)); }
+      else if (e.key === 'Enter' && activeIdx >= 0) { e.preventDefault(); pick(items[activeIdx].textContent); }
+      else if (e.key === 'Escape') { listEl.classList.remove('open'); }
+    });
+    listEl.addEventListener('mousedown', (e) => {
+      if (e.target.classList.contains('ac-item')) { e.preventDefault(); pick(e.target.textContent); }
+    });
+    inputEl.addEventListener('blur', () => setTimeout(() => listEl.classList.remove('open'), 150));
+  }
+
+  setupMsgAutocomplete({ input: 'cf-name', list: 'ac-cname', source: () => getMsgUniqueValues('contactName') });
+  setupMsgAutocomplete({
+    input: 'cf-role',
+    list: 'ac-crole',
+    source: () => {
+      const set = new Set();
+      conversations.forEach(c => { if (c.contactRole) set.add(c.contactRole); });
+      return [...set].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+    }
+  });
+  setupMsgAutocomplete({
+    input: 'cf-platform',
+    list: 'ac-cplatform',
+    source: () => {
+      const set = new Set();
+      conversations.forEach(c => { if (c.platform) set.add(c.platform); });
+      jobs.forEach(j => { if (j.source) set.add(j.source); });
+      return [...set].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+    }
+  });
+  setupMsgAutocomplete({
+    input: 'cf-field',
+    list: 'ac-cfield',
+    source: () => {
+      // Combine fields from both conversations and jobs so suggestions are rich from the start
+      const set = new Set();
+      conversations.forEach(c => { if (c.contactField) set.add(c.contactField); });
+      jobs.forEach(j => { if (j.field) set.add(j.field); });
+      return [...set].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+    }
+  });
+  setupMsgAutocomplete({
+    input: 'cf-purposeTarget',
+    list: 'ac-cpurpose',
+    source: () => {
+      const t = document.getElementById('cf-purposeType').value;
+      if (t === 'job') return jobs.map(j => (j.title || '') + ' @ ' + (j.company || '')).filter(s => s.trim() !== '@ ');
+      if (t === 'company' || t === 'referral' || t === 'networking') return [...new Set(jobs.map(j => j.company).filter(Boolean))].sort();
+      return [];
+    }
+  });
+
+  // ---- Convo list click handling ----
+  document.getElementById('convoList').addEventListener('click', (e) => {
+    const row = e.target.closest('[data-convo]');
+    if (!row) return;
+    activeConvoId = row.dataset.convo;
+    composerDir = 'me';
+    renderMessages();
+  });
+
+  document.getElementById('addConvoBtn').onclick = () => openConvoModal(null);
+  document.getElementById('convoCancelBtn').onclick = closeConvoModal;
+  document.getElementById('convoSaveBtn').onclick = saveConvoModal;
+  document.getElementById('convoDeleteBtn').onclick = deleteConvo;
+  document.getElementById('convoOverlay').onclick = (e) => {
+    if (e.target.id === 'convoOverlay') closeConvoModal();
+  };
+  document.getElementById('cf-purposeType').addEventListener('change', updatePurposeTargetVisibility);
+  document.querySelectorAll('#cf-dirToggle button').forEach(btn => {
+    btn.onclick = () => {
+      convoModalDir = btn.dataset.dir;
+      document.querySelectorAll('#cf-dirToggle button').forEach(b => b.classList.toggle('active', b.dataset.dir === convoModalDir));
+    };
+  });
+
+  ['msgSearch','msgFilterPlatform','msgFilterPurpose','msgFilterStatus'].forEach(id => {
+    document.getElementById(id).addEventListener('input', renderConvoList);
+    document.getElementById(id).addEventListener('change', renderConvoList);
+  });
+
+  // ---- Tab switching ----
+  function setView(v) {
+    activeView = v;
+    document.body.setAttribute('data-view', v);
+    localStorage.setItem(VIEW_KEY, v);
+    document.querySelectorAll('.tab-bar .tab').forEach(t => t.classList.toggle('active', t.dataset.tab === v));
+    if (v === 'messages') renderMessages();
+    else renderStats();
+  }
+  document.querySelectorAll('.tab-bar .tab').forEach(btn => {
+    btn.onclick = () => setView(btn.dataset.tab);
+  });
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === '1') { e.preventDefault(); setView('jobs'); }
+    if ((e.metaKey || e.ctrlKey) && e.key === '2') { e.preventDefault(); setView('messages'); }
+    if (e.key === 'Escape') closeConvoModal();
+  });
+
+  // Override renderStats to branch on active view
+  const _origRenderStats = renderStats;
+  renderStats = function() {
+    if (activeView === 'messages') {
+      const total = conversations.length;
+      const need = conversations.filter(c => !['ghosted','dead','complete'].includes(c.status) && lastDirection(c) === 'them').length;
+      const awaiting = conversations.filter(c => !['ghosted','dead','complete'].includes(c.status) && lastDirection(c) !== 'them').length;
+      const replied = conversations.filter(c => c.status === 'replied').length;
+      const ghosted = conversations.filter(c => c.status === 'ghosted').length;
+      document.getElementById('stats').innerHTML = `
+        <div class="stat"><div class="num">${total}</div><div class="lab">Total</div></div>
+        <div class="stat"><div class="num">${need}</div><div class="lab">Need Reply</div></div>
+        <div class="stat"><div class="num">${awaiting}</div><div class="lab">Awaiting</div></div>
+        <div class="stat"><div class="num">${replied}</div><div class="lab">Replied</div></div>
+        <div class="stat"><div class="num">${ghosted}</div><div class="lab">Ghosted</div></div>
+      `;
+    } else {
+      _origRenderStats();
+    }
+  };
+
+  loadMessages();
+  setView(activeView);
+
+  load();
+</script>
+</body>
+</html>

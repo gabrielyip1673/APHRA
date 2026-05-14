@@ -1,0 +1,19 @@
+# Local data — never commit personal job info
+jobs.json
+*.log
+aphra.log
+aphra.error.log
+
+# Spreadsheets and image scratch
+*.xlsx
+*.jpeg
+*.jpg
+*.png
+
+# macOS
+.DS_Store
+
+# Editor / tooling
+.claude/
+.idea/
+.vscode/
