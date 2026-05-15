@@ -1,6 +1,10 @@
 # APHRA
 
-A personal job-application tracker and outreach log.
+[![Live demo](https://img.shields.io/badge/demo-live-f04050)](https://gabrielyip1673.github.io/APHRA/)
+
+A personal job-application tracker and outreach log. **[Try the live demo →](https://gabrielyip1673.github.io/APHRA/)**
+
+> All data is stored in your browser's `localStorage` — nothing is uploaded anywhere. Open the demo, log a fake job or two, refresh, and your data is still there. Each visitor has their own private copy.
 
 Single-page web app — one `index.html` file (HTML + CSS + vanilla JS, no framework, no build step) served by a tiny Python static-file server. All data persists in `localStorage`.
 
