@@ -89,6 +89,80 @@
     flex-wrap: wrap;
   }
 
+  .title-block {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+
+  .countdown {
+    border: 3px solid var(--black);
+    background: var(--black);
+    color: var(--red-bright);
+    padding: 8px 14px;
+    box-shadow: 3px 3px 0 var(--red);
+    position: relative;
+  }
+  .countdown-units {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .cd-unit {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 40px;
+  }
+  .cd-num {
+    font-family: 'Menlo', 'Courier New', monospace;
+    font-size: 22px;
+    font-weight: 900;
+    color: var(--red-bright);
+    letter-spacing: 1px;
+    line-height: 1;
+  }
+  .cd-lab {
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: white;
+    margin-top: 2px;
+    font-weight: 700;
+  }
+  .cd-sep {
+    font-family: 'Menlo', 'Courier New', monospace;
+    font-size: 22px;
+    font-weight: 900;
+    color: var(--red);
+    align-self: flex-start;
+    line-height: 1;
+    margin-top: 0;
+  }
+  .cd-done {
+    display: none;
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--red-bright);
+    padding: 2px 4px;
+  }
+  .countdown.expired .countdown-units { display: none; }
+  .countdown.expired .cd-done { display: block; }
+  .countdown.expired {
+    background: var(--red);
+    color: var(--black);
+    box-shadow: 3px 3px 0 var(--black);
+    animation: cd-pulse 1.4s ease-in-out infinite;
+  }
+  .countdown.expired .cd-done { color: var(--black); text-shadow: 2px 2px 0 var(--black-soft); }
+  @keyframes cd-pulse {
+    0%, 100% { transform: translate(0, 0); box-shadow: 3px 3px 0 var(--black); }
+    50%      { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 var(--black); }
+  }
+
   h1 {
     margin: 0;
     font-size: 36px;
@@ -451,20 +525,28 @@
   tbody tr.status-rejected td:nth-child(1),
   tbody tr.status-rejected td:nth-child(2),
   tbody tr.status-rejected td:nth-child(3) { background: #fde8e8; }
+  tbody tr.status-onhold td:nth-child(1),
+  tbody tr.status-onhold td:nth-child(2),
+  tbody tr.status-onhold td:nth-child(3) { background: #fbeab0; }
   tbody tr.status-expired td:nth-child(1),
   tbody tr.status-expired td:nth-child(2),
   tbody tr.status-expired td:nth-child(3) { background: #fde8e8; }
 
   /* Opaque status backgrounds on non-frozen cells too */
   tbody tr.status-applied td { background: #edf3ff; }
+  tbody tr.status-reached-out td { background: #b9cdee; }
   tbody tr.status-progress td { background: #edf8f1; }
   tbody tr.status-interview td { background: #f4edfc; }
   tbody tr.status-rejected td { background: #fdeeed; }
+  tbody tr.status-onhold td { background: #fdf3cf; }
   tbody tr.status-expired td { background: #fdeeed; }
   /* Frozen cells get slightly stronger tint so edge is seamless */
   tbody tr.status-applied td:nth-child(1),
   tbody tr.status-applied td:nth-child(2),
   tbody tr.status-applied td:nth-child(3) { background: #e8f0fe; }
+  tbody tr.status-reached-out td:nth-child(1),
+  tbody tr.status-reached-out td:nth-child(2),
+  tbody tr.status-reached-out td:nth-child(3) { background: #a3bee2; }
   tbody tr.status-progress td:nth-child(1),
   tbody tr.status-progress td:nth-child(2),
   tbody tr.status-progress td:nth-child(3) { background: #e2f5ea; }
@@ -474,6 +556,9 @@
   tbody tr.status-rejected td:nth-child(1),
   tbody tr.status-rejected td:nth-child(2),
   tbody tr.status-rejected td:nth-child(3) { background: #fde8e8; }
+  tbody tr.status-onhold td:nth-child(1),
+  tbody tr.status-onhold td:nth-child(2),
+  tbody tr.status-onhold td:nth-child(3) { background: #fbeab0; }
   tbody tr.status-expired td:nth-child(1),
   tbody tr.status-expired td:nth-child(2),
   tbody tr.status-expired td:nth-child(3) { background: #fde8e8; }
@@ -544,10 +629,47 @@
 
   tbody tr:hover { filter: brightness(0.95); }
 
-  tbody tr.status-rejected td { text-decoration: line-through; text-decoration-color: var(--muted); opacity: 0.6; }
-  tbody tr.status-expired td { opacity: 0.6; }
+  tbody tr.status-rejected td { text-decoration: line-through; text-decoration-color: var(--muted); opacity: 1; }
+  tbody tr.status-expired td { opacity: 1; }
 
   td.title-cell { font-weight: 700; width: 180px; min-width: 180px; max-width: 180px; color: var(--black); letter-spacing: 0.5px; font-size: 12px; text-transform: uppercase; }
+  td.reached-cell .reached-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+  td.reached-cell .lead-link,
+  td.reached-cell .lead-name {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: none;
+    color: #1c3d7a;
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  td.reached-cell .lead-link {
+    text-decoration: underline;
+    text-decoration-color: #5a8dc7;
+  }
+  td.reached-cell .lead-link:hover { color: var(--red); text-decoration-color: var(--red); }
+  tbody tr.status-reached-out td.reached-cell .lead-link { color: var(--black); text-decoration-color: var(--black); }
+  .new-badge {
+    display: inline-block;
+    font-size: 9px;
+    letter-spacing: 1.5px;
+    font-weight: 900;
+    padding: 2px 6px;
+    border: 2px solid var(--black);
+    background: var(--red);
+    color: var(--black);
+    box-shadow: 1px 1px 0 var(--black);
+    vertical-align: middle;
+    margin-right: 4px;
+  }
   td.company-cell { color: var(--black); width: 140px; min-width: 140px; max-width: 140px; font-weight: 600; letter-spacing: 0.5px; font-size: 12px; text-transform: uppercase; }
   tbody td { font-size: 12px; letter-spacing: 0.5px; font-weight: 600; }
   td a {
@@ -930,14 +1052,115 @@
     padding: 8px 10px;
   }
 
-  #addBtn {
+  .add-cluster {
     position: fixed;
     bottom: 24px;
     right: 24px;
     z-index: 50;
+    display: flex;
+    gap: 8px;
+    align-items: flex-end;
+    max-width: calc(100vw - 48px);
+  }
+  body[data-view="messages"] .add-cluster { display: none; }
+
+  #addBtn {
     padding: 14px 24px;
     font-size: 14px;
+    white-space: nowrap;
+    flex: 0 0 auto;
   }
+  #autofillInput {
+    width: 280px;
+    height: 44px;
+    padding: 10px 12px;
+    font-family: inherit;
+    font-size: 12px;
+    border: 2px solid var(--black);
+    background: var(--panel);
+    color: var(--text);
+    box-shadow: 2px 2px 0 var(--black);
+    resize: none;
+    transition: height 0.15s, width 0.15s;
+    line-height: 1.4;
+  }
+  #autofillInput:focus,
+  #autofillInput.expanded {
+    height: 180px;
+    width: 420px;
+    border-color: var(--red);
+    outline: none;
+  }
+  #autofillBtn {
+    padding: 10px 14px;
+    font-size: 11px;
+    white-space: nowrap;
+    flex: 0 0 auto;
+    height: 44px;
+  }
+  #autofillBtn.working {
+    background: var(--amber);
+    color: var(--black);
+    cursor: progress;
+    pointer-events: none;
+  }
+  #autofillBtn.error {
+    background: var(--rust);
+    color: white;
+    border-color: var(--black);
+  }
+  #apiKeyBtn {
+    padding: 10px 12px;
+    font-size: 16px;
+    line-height: 1;
+    flex: 0 0 auto;
+    height: 44px;
+    width: 44px;
+  }
+  #autofillStatus {
+    position: absolute;
+    bottom: 78px;
+    right: 0;
+    max-width: 480px;
+    background: var(--black);
+    color: var(--red-bright);
+    border: 2px solid var(--black);
+    box-shadow: 3px 3px 0 var(--red);
+    padding: 8px 12px;
+    font-size: 11px;
+    letter-spacing: 1px;
+    font-weight: 700;
+    display: none;
+  }
+  #autofillStatus.show { display: block; }
+  #autofillStatus.success { background: #2a8f2a; color: white; box-shadow: 3px 3px 0 var(--black); }
+  #autofillStatus.warn { background: var(--amber); color: var(--black); box-shadow: 3px 3px 0 var(--black); }
+  #autofillStatus.error { background: var(--rust); color: white; box-shadow: 3px 3px 0 var(--black); }
+
+  .api-key-row {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+  }
+  .api-key-row input { flex: 1; font-family: 'Menlo', 'Courier New', monospace; font-size: 12px; }
+  .api-key-help {
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.5;
+    margin-top: 10px;
+  }
+  .api-key-help a { color: var(--red); text-decoration: underline; }
+  .api-key-state {
+    margin-top: 12px;
+    padding: 8px 12px;
+    border: 2px solid var(--black);
+    font-size: 11px;
+    letter-spacing: 1px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .api-key-state.set { background: #d8f0c8; color: #1a5a1a; }
+  .api-key-state.unset { background: var(--panel-2); color: var(--muted); }
 
   .empty {
     text-align: center;
@@ -1466,8 +1689,20 @@
 
 <header>
   <div class="title-row">
-    <div>
+    <div class="title-block">
       <h1>APH<span class="accent">R</span>A</h1>
+      <div class="countdown" id="countdown" title="Countdown to Aug 3, 2026 12:00 PM PST">
+        <div class="countdown-units">
+          <div class="cd-unit"><span class="cd-num" id="cd-days">--</span><span class="cd-lab">days</span></div>
+          <div class="cd-sep">:</div>
+          <div class="cd-unit"><span class="cd-num" id="cd-hours">--</span><span class="cd-lab">hrs</span></div>
+          <div class="cd-sep">:</div>
+          <div class="cd-unit"><span class="cd-num" id="cd-mins">--</span><span class="cd-lab">min</span></div>
+          <div class="cd-sep">:</div>
+          <div class="cd-unit"><span class="cd-num" id="cd-secs">--</span><span class="cd-lab">sec</span></div>
+        </div>
+        <div class="cd-done" id="cd-done">Time for Plan B</div>
+      </div>
     </div>
     <div class="stats" id="stats"></div>
   </div>
@@ -1533,9 +1768,11 @@
         <th data-sort="pay">Pay</th>
         <th data-sort="field">Field</th>
         <th data-sort="applied">Applied</th>
+        <th data-sort="reachedOut">Reached Out</th>
         <th data-sort="followedUp">Progress?</th>
         <th data-sort="interview">Interview</th>
         <th data-sort="rejected">Rejected</th>
+        <th data-sort="onHold">On Hold</th>
         <th data-sort="expired">Expired</th>
         <th>Link</th>
         <th data-sort="interviewDate">Int. Date/Time</th>
@@ -1556,7 +1793,63 @@
 
 <div class="footer-note">Hunting the relics of the labor market <span class="accent">◆</span> Locally hosted <span class="accent">◆</span> localStorage persistence</div>
 
-<button class="primary" id="addBtn">+ New Application</button>
+<div class="add-cluster">
+  <div id="autofillStatus"></div>
+  <button id="apiKeyBtn" title="Set Anthropic API key">⚙</button>
+  <textarea id="autofillInput" placeholder="Paste a URL, a job description, or both…"></textarea>
+  <button id="autofillBtn">Auto-fill</button>
+  <button class="primary" id="addBtn">+ New Application</button>
+</div>
+
+<!-- API Key Modal -->
+<div class="overlay" id="apiKeyOverlay">
+  <div class="modal" style="max-width: 520px;">
+    <h2>Anthropic API Key</h2>
+    <p style="font-size: 12px; color: var(--muted); margin: 0 0 12px;">
+      Required for auto-fill. Stored only in your browser's localStorage — never uploaded.
+    </p>
+    <label style="font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--black); font-weight: 700;">
+      API Key
+      <div class="api-key-row" style="margin-top: 6px;">
+        <input type="password" id="apiKeyInput" placeholder="sk-ant-..." autocomplete="off" />
+      </div>
+    </label>
+    <div id="apiKeyState" class="api-key-state unset">No key set</div>
+    <div class="api-key-help">
+      Get one at <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>.
+      Set a monthly spend cap on the
+      <a href="https://console.anthropic.com/settings/limits" target="_blank" rel="noopener">Limits page</a>
+      before using.
+    </div>
+    <div class="modal-actions">
+      <button id="apiKeyClearBtn" class="danger" style="margin-right: auto;">Clear Key</button>
+      <button id="apiKeyCancelBtn">Cancel</button>
+      <button id="apiKeySaveBtn" class="primary">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Lead → job assignment -->
+<div class="overlay" id="leadAssignOverlay">
+  <div class="modal" style="max-width: 480px;">
+    <h2>Assign Lead</h2>
+    <p style="font-size: 12px; color: var(--muted); margin: 0 0 12px;">
+      Attach <strong id="leadAssignName">this lead</strong> to a job application.
+    </p>
+    <label style="font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--black); font-weight: 700;">
+      Job
+      <div class="autocomplete-wrap" style="margin-top: 6px;">
+        <input type="text" id="leadJobInput" placeholder="Type a job title or company…" autocomplete="off" />
+        <div class="autocomplete-list" id="leadJobList"></div>
+      </div>
+    </label>
+    <div class="modal-actions">
+      <button id="leadAssignNewBtn" style="margin-right: auto;">New blank lead row</button>
+      <button id="leadAssignCancelBtn">Cancel</button>
+      <button id="leadAssignSaveBtn" class="primary">Assign</button>
+    </div>
+  </div>
+</div>
 
 <!-- Modal -->
 <div class="overlay" id="overlay">
@@ -1619,13 +1912,17 @@
         </div>
       </label>
       <label class="full">Link<input type="text" id="f-link" /></label>
+      <label class="edit-only" style="display:none">Lead Name<input type="text" id="f-leadName" placeholder="Name shown as the link" /></label>
+      <label class="edit-only" style="display:none">Lead LinkedIn URL<input type="text" id="f-leadUrl" placeholder="https://www.linkedin.com/in/…" /></label>
       <label>Interview Date<input type="date" id="f-interviewDate" /></label>
       <label class="full">Status
         <div class="checks">
           <label><input type="checkbox" id="f-applied" /> Applied</label>
+          <label class="edit-only" style="display:none"><input type="checkbox" id="f-reachedOut" /> Reached Out</label>
           <label class="edit-only" style="display:none"><input type="checkbox" id="f-followedUp" /> Progress?</label>
           <label class="edit-only" style="display:none"><input type="checkbox" id="f-interview" /> Interview</label>
           <label class="edit-only" style="display:none"><input type="checkbox" id="f-rejected" /> Rejected</label>
+          <label class="edit-only" style="display:none"><input type="checkbox" id="f-onHold" /> On Hold</label>
           <label class="edit-only" style="display:none"><input type="checkbox" id="f-expired" /> Expired</label>
         </div>
       </label>
@@ -1740,16 +2037,90 @@
       } catch { jobs = []; }
       save();
     }
+    // One-shot backfill: tag every existing job as NEW the first time this
+    // version of the app loads. The badge clears per-row when its link is clicked
+    // or automatically after the addedAt timestamp is older than 3 days.
+    if (!localStorage.getItem('aphra_new_backfill_v1')) {
+      const stamp = new Date().toISOString();
+      jobs.forEach(j => { j.isNew = true; if (!j.addedAt) j.addedAt = stamp; });
+      localStorage.setItem('aphra_new_backfill_v1', '1');
+      save();
+    }
     populateFilters();
     render();
+    startSync();
   }
 
   function save() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(jobs));
+    // keep sync tracker in step with any manual changes (edits, imports, deletes)
+    if (_syncKnownIds) _syncKnownIds = new Set(jobs.map(j => j.id).filter(Boolean));
   }
 
   function uid() {
     return 'j-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+  }
+
+  // NEW badge is shown only while: (a) the job hasn't been opened (isNew flag still set)
+  // AND (b) its addedAt timestamp is within the last 3 days. Missing timestamp = treat
+  // as fresh (legacy rows that pre-date the timestamp logic).
+  const NEW_BADGE_MS = 3 * 24 * 60 * 60 * 1000;
+  function isFreshNew(j) {
+    if (!j.isNew) return false;
+    if (!j.addedAt) return true;
+    const t = Date.parse(j.addedAt);
+    if (Number.isNaN(t)) return true;
+    return (Date.now() - t) < NEW_BADGE_MS;
+  }
+
+  // ---- Live sync from jobs.json ----
+  // Polls jobs.json for new entries written by external tools (e.g. the APHRA skill).
+  // Any entry in jobs.json whose ID is not already in the jobs array gets merged in.
+  let _syncKnownIds = new Set();
+  // Tombstones: IDs the user explicitly deleted in-browser. The poller must
+  // never resurrect these from jobs.json. Persisted across reloads.
+  const TOMBSTONE_KEY = 'aphra_deleted_ids_v1';
+  function loadTombstones() {
+    try { return new Set(JSON.parse(localStorage.getItem(TOMBSTONE_KEY) || '[]')); }
+    catch { return new Set(); }
+  }
+  function saveTombstones(set) {
+    localStorage.setItem(TOMBSTONE_KEY, JSON.stringify([...set]));
+  }
+  let _tombstones = loadTombstones();
+  function tombstoneId(id) {
+    if (!id) return;
+    _tombstones.add(id);
+    saveTombstones(_tombstones);
+  }
+  function _initSyncIds() {
+    _syncKnownIds = new Set(jobs.map(j => j.id).filter(Boolean));
+  }
+  async function syncFromFile() {
+    try {
+      const res = await fetch('jobs.json?t=' + Date.now());
+      if (!res.ok) return;
+      const fileJobs = await res.json();
+      if (!Array.isArray(fileJobs) || fileJobs.length === 0) return;
+      const newEntries = [];
+      for (const fj of fileJobs) {
+        const id = fj.id || uid();
+        if (_syncKnownIds.has(id)) continue;
+        if (_tombstones.has(id)) continue; // user deleted it; never resurrect
+        _syncKnownIds.add(id);
+        newEntries.push({ ...fj, id });
+      }
+      if (newEntries.length === 0) return;
+      jobs = [...newEntries, ...jobs];
+      save();
+      populateFilters();
+      render();
+    } catch { /* silent — file may not exist or be mid-write */ }
+  }
+  // Start polling after initial load
+  function startSync() {
+    _initSyncIds();
+    setInterval(syncFromFile, 3000);
   }
 
   // ---- Filters ----
@@ -1795,17 +2166,22 @@
       return true;
     });
 
-    if (sortKey) {
-      view.sort((a, b) => {
+    // Always pin rejected/expired jobs to the bottom, regardless of sort.
+    // Within the "active" and "inactive" groups, preserve the user's chosen sort.
+    const inactiveRank = (j) => j.rejected ? 2 : j.expired ? 1 : 0;
+    view.sort((a, b) => {
+      const ra = inactiveRank(a), rb = inactiveRank(b);
+      if (ra !== rb) return ra - rb;
+      if (sortKey) {
         let av = a[sortKey], bv = b[sortKey];
         if (typeof av === 'boolean') { av = av ? 1 : 0; bv = bv ? 1 : 0; }
         av = (av ?? '').toString().toLowerCase();
         bv = (bv ?? '').toString().toLowerCase();
         if (av < bv) return sortAsc ? -1 : 1;
         if (av > bv) return sortAsc ? 1 : -1;
-        return 0;
-      });
-    }
+      }
+      return 0;
+    });
 
     const tbody = document.getElementById('tbody');
     const empty = document.getElementById('empty');
@@ -1830,10 +2206,13 @@
   }
 
   function rowHtml(j) {
-    const cls = j.rejected ? 'status-rejected' : j.expired ? 'status-expired' : j.interview ? 'status-interview' : j.followedUp ? 'status-progress' : j.applied ? 'status-applied' : '';
+    const cls = j.rejected ? 'status-rejected' : j.expired ? 'status-expired' : j.onHold ? 'status-onhold' : j.interview ? 'status-interview' : j.followedUp ? 'status-progress' : j.reachedOut ? 'status-reached-out' : j.applied ? 'status-applied' : '';
+    const leadLink = j.leadUrl && j.leadName
+      ? `<a href="${escapeAttr(j.leadUrl)}" target="_blank" rel="noopener" class="lead-link" title="${escapeAttr(j.leadUrl)}">${escapeHtml(j.leadName)}</a>`
+      : (j.leadName ? `<span class="lead-name">${escapeHtml(j.leadName)}</span>` : '');
     return `<tr class="${cls}" data-id="${j.id}">
       <td class="star-cell"><button class="star-btn ${j.favorite ? 'is-fav' : ''}" data-favorite="${j.id}" title="Favorite">${j.favorite ? '★' : '☆'}</button></td>
-      <td class="title-cell" data-editable="title">${escapeHtml(j.title)}</td>
+      <td class="title-cell" data-editable="title">${isFreshNew(j) ? '<span class="new-badge">NEW</span> ' : ''}${escapeHtml(j.title)}</td>
       <td class="company-cell" data-editable="company">${escapeHtml(j.company)}</td>
       <td data-editable="cycle">${escapeHtml(j.cycle)}</td>
       <td data-editable="source">${escapeHtml(j.source)}</td>
@@ -1841,11 +2220,13 @@
       <td data-editable="pay">${formatPay(j)}</td>
       <td data-editable="field">${escapeHtml(j.field)}</td>
       <td><input type="checkbox" data-field="applied" ${j.applied?'checked':''}></td>
+      <td class="reached-cell"><label class="reached-wrap"><input type="checkbox" data-field="reachedOut" ${j.reachedOut?'checked':''} title="Reached out to a hiring manager">${leadLink}</label></td>
       <td><input type="checkbox" data-field="followedUp" ${j.followedUp?'checked':''}></td>
       <td><input type="checkbox" data-field="interview" ${j.interview?'checked':''}></td>
       <td><input type="checkbox" data-field="rejected" ${j.rejected?'checked':''}></td>
+      <td><input type="checkbox" data-field="onHold" ${j.onHold?'checked':''}></td>
       <td><input type="checkbox" data-field="expired" ${j.expired?'checked':''}></td>
-      <td data-editable="link">${j.link ? `<a href="${escapeAttr(j.link)}" target="_blank" rel="noopener">${linkLabel(j.link)} ↗</a>` : ''}</td>
+      <td data-editable="link">${j.link ? `<a href="${escapeAttr(j.link)}" target="_blank" rel="noopener" data-job-link="${j.id}">${linkLabel(j.link)} ↗</a>` : ''}</td>
       <td data-editable="interviewDateTime">${formatInterviewDT(j)}</td>
       <td class="delete-cell"><button class="delete-btn" data-delete="${j.id}" title="Delete">🗑</button></td>
     </tr>`;
@@ -1995,12 +2376,16 @@
     document.getElementById('f-payType').value = j.payType || '';
     document.getElementById('f-field').value = j.field || '';
     document.getElementById('f-link').value = j.link || '';
+    document.getElementById('f-leadName').value = j.leadName || '';
+    document.getElementById('f-leadUrl').value = j.leadUrl || '';
 
     document.getElementById('f-interviewDate').value = j.interviewDate || '';
     document.getElementById('f-applied').checked = !!j.applied;
+    document.getElementById('f-reachedOut').checked = !!j.reachedOut;
     document.getElementById('f-followedUp').checked = !!j.followedUp;
     document.getElementById('f-interview').checked = !!j.interview;
     document.getElementById('f-rejected').checked = !!j.rejected;
+    document.getElementById('f-onHold').checked = !!j.onHold;
     document.getElementById('f-expired').checked = !!j.expired;
     document.getElementById('deleteBtn').style.display = id ? 'inline-block' : 'none';
     document.getElementById('overlay').classList.add('show');
@@ -2027,12 +2412,16 @@
       payType: document.getElementById('f-payType').value,
       field: document.getElementById('f-field').value.trim(),
       link: document.getElementById('f-link').value.trim(),
+      leadName: document.getElementById('f-leadName').value.trim(),
+      leadUrl: document.getElementById('f-leadUrl').value.trim(),
 
       interviewDate: document.getElementById('f-interviewDate').value,
       applied: document.getElementById('f-applied').checked,
+      reachedOut: document.getElementById('f-reachedOut').checked,
       followedUp: document.getElementById('f-followedUp').checked,
       interview: document.getElementById('f-interview').checked,
       rejected: document.getElementById('f-rejected').checked,
+      onHold: document.getElementById('f-onHold').checked,
       expired: document.getElementById('f-expired').checked,
     };
     if (!data.title && !data.company) {
@@ -2043,7 +2432,7 @@
       const idx = jobs.findIndex(j => j.id === editingId);
       if (idx >= 0) jobs[idx] = { ...jobs[idx], ...data };
     } else {
-      jobs.unshift({ id: uid(), tag: '', ...data });
+      jobs.unshift({ id: uid(), tag: '', isNew: true, addedAt: new Date().toISOString(), ...data });
     }
     save();
     populateFilters();
@@ -2054,6 +2443,7 @@
   function deleteCurrent() {
     if (!editingId) return;
     if (!confirm('Permanently remove this application from the tracker?')) return;
+    tombstoneId(editingId);
     jobs = jobs.filter(j => j.id !== editingId);
     save();
     populateFilters();
@@ -2069,6 +2459,432 @@
   document.getElementById('overlay').onclick = (e) => {
     if (e.target.id === 'overlay') closeModal();
   };
+
+  // ============================================================
+  //  AUTO-FILL VIA ANTHROPIC API
+  // ============================================================
+  const API_KEY_STORAGE = 'aphra_anthropic_key_v1';
+
+  function getApiKey() { return localStorage.getItem(API_KEY_STORAGE) || ''; }
+  function setApiKey(k) {
+    if (k) localStorage.setItem(API_KEY_STORAGE, k);
+    else localStorage.removeItem(API_KEY_STORAGE);
+    refreshApiKeyState();
+  }
+  function refreshApiKeyState() {
+    const el = document.getElementById('apiKeyState');
+    const has = !!getApiKey();
+    el.className = 'api-key-state ' + (has ? 'set' : 'unset');
+    el.textContent = has ? '✓ Key saved in localStorage' : 'No key set';
+    document.getElementById('apiKeyClearBtn').style.display = has ? 'inline-block' : 'none';
+  }
+
+  function showAutofillStatus(msg, kind) {
+    const el = document.getElementById('autofillStatus');
+    el.className = 'show ' + (kind || '');
+    el.textContent = msg;
+    if (kind === 'success') setTimeout(() => { el.classList.remove('show'); }, 2400);
+  }
+  function hideAutofillStatus() {
+    document.getElementById('autofillStatus').classList.remove('show');
+  }
+
+  function looksLikeUrl(s) {
+    return /^https?:\/\/\S+$/i.test(s.trim());
+  }
+
+  // Extract the first URL from arbitrary text (anywhere in the input).
+  function extractFirstUrl(s) {
+    const m = s.match(/https?:\/\/[^\s)<>"']+/i);
+    return m ? m[0].replace(/[.,;:!?)\]]+$/, '') : null;
+  }
+
+  // Strip HTML to plain text, capped at ~12k chars (~3k tokens)
+  function htmlToText(html) {
+    const tmp = document.createElement('div');
+    tmp.innerHTML = html;
+    tmp.querySelectorAll('script, style, noscript, svg, nav, footer, header, iframe').forEach(n => n.remove());
+    let text = (tmp.textContent || '').replace(/\s+/g, ' ').trim();
+    if (text.length > 12000) text = text.slice(0, 12000);
+    return text;
+  }
+
+  async function tryFetchUrl(url) {
+    // Browsers block direct cross-origin fetches; use a public CORS proxy.
+    // r.jina.ai returns a clean text-only version of any URL — perfect for LLM input.
+    try {
+      const proxied = 'https://r.jina.ai/' + url;
+      const res = await fetch(proxied, { headers: { 'Accept': 'text/plain' } });
+      if (!res.ok) throw new Error('Proxy returned ' + res.status);
+      const text = await res.text();
+      if (text.length < 50) throw new Error('Empty page');
+      return text.slice(0, 12000);
+    } catch (err) {
+      throw new Error('Could not read that URL (' + err.message + '). Paste the job description text instead.');
+    }
+  }
+
+  async function callClaudeExtract(jobText, sourceUrl) {
+    const apiKey = getApiKey();
+    if (!apiKey) throw new Error('Set your Anthropic API key first (⚙ button).');
+
+    const tools = [{
+      name: 'fill_application',
+      description: 'Extract structured job application data from the provided posting.',
+      input_schema: {
+        type: 'object',
+        properties: {
+          title:        { type: 'string', description: 'Job title' },
+          company:      { type: 'string', description: 'Hiring company name' },
+          location:     { type: 'string', description: 'City/region or "Remote"' },
+          locationType: { type: 'string', enum: ['', 'In-person', 'Hybrid', 'Remote'] },
+          pay:          { type: 'string', description: 'Pay amount as displayed, e.g. "$120,000" or "$45-55"' },
+          payType:      { type: 'string', enum: ['', 'per hour', 'per month', 'per year'] },
+          field:        { type: 'string', description: 'Job field/category (e.g. "Software Engineering", "Marketing")' },
+          source:       { type: 'string', description: 'Where the posting was found (LinkedIn, Indeed, company site, etc.)' }
+        },
+        required: ['title', 'company']
+      }
+    }];
+
+    const systemPrompt = 'You extract structured job-application data from raw text. Be concise. If a field is missing, omit it or use empty string. Never invent values.';
+    const userText =
+      'Extract the application data from this job posting' +
+      (sourceUrl ? ' (URL: ' + sourceUrl + ')' : '') +
+      '. Use the fill_application tool.\n\n---\n' + jobText;
+
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-haiku-4-5-20251001',
+        max_tokens: 1024,
+        system: systemPrompt,
+        tools,
+        tool_choice: { type: 'tool', name: 'fill_application' },
+        messages: [{ role: 'user', content: userText }]
+      })
+    });
+
+    if (!res.ok) {
+      const body = await res.text();
+      let msg = res.status + ' ' + res.statusText;
+      try {
+        const j = JSON.parse(body);
+        if (j?.error?.message) msg = j.error.message;
+      } catch {}
+      throw new Error('Claude API error: ' + msg);
+    }
+
+    const json = await res.json();
+    const toolUse = (json.content || []).find(c => c.type === 'tool_use');
+    if (!toolUse) throw new Error('Claude did not return structured data');
+    return toolUse.input || {};
+  }
+
+  // Detect the "new lead" shortcut: a LinkedIn profile URL plus a short name.
+  // No full job description — just the URL and a person's name (in either order,
+  // separated by whitespace, commas, or a line break). If matched, returns
+  // { url, name }; otherwise null.
+  // Turn a LinkedIn profile URL into a best-guess display name.
+  // e.g. https://www.linkedin.com/in/jane-doe-1a2b3c4d → "Jane Doe"
+  function nameFromLinkedInUrl(url) {
+    const m = url.match(/linkedin\.com\/in\/([^/?#]+)/i);
+    if (!m) return null;
+    let slug;
+    try { slug = decodeURIComponent(m[1]); } catch { slug = m[1]; }
+    const tokens = slug.split('-')
+      // Drop the trailing unique-id chunks LinkedIn appends (anything
+      // containing a digit), keep the alphabetic name tokens.
+      .filter(t => t && !/\d/.test(t));
+    if (!tokens.length) return null;
+    const name = tokens
+      .map(t => t.charAt(0).toUpperCase() + t.slice(1))
+      .join(' ');
+    return name || null;
+  }
+
+  function looksLikeName(rest) {
+    if (!rest) return false;
+    if (rest.length > 80) return false;
+    if (/[.!?]\s/.test(rest)) return false;
+    if (rest.split(/\s+/).length > 6) return false;
+    return /^[A-Za-zÀ-ÖØ-öø-ÿ'’\-\.\s]+$/.test(rest);
+  }
+
+  function parseLeadShortcut(raw) {
+    const url = extractFirstUrl(raw);
+    if (!url) return null;
+    // Only LinkedIn *profile* URLs (/in/) are leads; job postings (/jobs/)
+    // still flow through the AI auto-fill path.
+    if (!/linkedin\.com\/in\//i.test(url)) return null;
+    // Anything typed alongside the URL takes priority as a manual name.
+    const rest = raw.replace(url, '').replace(/[,\n\r]+/g, ' ').trim();
+    if (rest) {
+      return looksLikeName(rest) ? { url, name: rest } : null;
+    }
+    // Bare profile URL → derive the name from the slug.
+    const derived = nameFromLinkedInUrl(url);
+    if (!derived) return null;
+    return { url, name: derived };
+  }
+
+  function addLeadOnlyJob(name, url) {
+    const job = {
+      id: uid(),
+      tag: '',
+      isNew: true,
+      addedAt: new Date().toISOString(),
+      title: '',
+      company: '',
+      cycle: '', source: '', location: '', locationType: '',
+      pay: '', payType: '', field: '', link: '',
+      leadName: name,
+      leadUrl: url,
+      reachedOut: false,
+      applied: false, followedUp: false, interview: false, rejected: false, onHold: false, expired: false
+    };
+    jobs.unshift(job);
+    save();
+    populateFilters();
+    render();
+  }
+
+  // ---- Lead → job assignment popup ----
+  let pendingLead = null;        // { name, url } awaiting assignment
+  let leadPickedJobId = null;    // job.id chosen from the autocomplete
+
+  function openLeadAssign(name, url) {
+    pendingLead = { name, url };
+    leadPickedJobId = null;
+    document.getElementById('leadAssignName').textContent = name;
+    const input = document.getElementById('leadJobInput');
+    input.value = '';
+    document.getElementById('leadJobList').classList.remove('open');
+    document.getElementById('leadJobList').innerHTML = '';
+    document.getElementById('leadAssignOverlay').classList.add('show');
+    setTimeout(() => input.focus(), 30);
+  }
+
+  function closeLeadAssign() {
+    document.getElementById('leadAssignOverlay').classList.remove('show');
+    pendingLead = null;
+    leadPickedJobId = null;
+  }
+
+  function leadAssignToJob(jobId) {
+    const job = jobs.find(j => j.id === jobId);
+    if (!job || !pendingLead) return;
+    job.leadName = pendingLead.name;
+    job.leadUrl = pendingLead.url;
+    save();
+    render();
+    const name = pendingLead.name;
+    closeLeadAssign();
+    document.getElementById('autofillInput').value = '';
+    document.getElementById('autofillInput').classList.remove('expanded');
+    showAutofillStatus('Lead assigned — ' + name, 'success');
+  }
+
+  function commitLeadAssign() {
+    if (!pendingLead) return;
+    if (leadPickedJobId) { leadAssignToJob(leadPickedJobId); return; }
+    // No explicit pick — try to match the typed text against a single job.
+    const q = document.getElementById('leadJobInput').value.trim().toLowerCase();
+    if (q) {
+      const matches = jobs.filter(j => {
+        const label = ((j.title || '') + ' ' + (j.company || '')).toLowerCase();
+        return label.includes(q);
+      });
+      if (matches.length === 1) { leadAssignToJob(matches[0].id); return; }
+    }
+    showAutofillStatus('Pick a job from the list, or use “New blank lead row”.', 'warn');
+  }
+
+  (function setupLeadJobAutocomplete() {
+    const inputEl = document.getElementById('leadJobInput');
+    const listEl = document.getElementById('leadJobList');
+    let activeIdx = -1;
+    let shown = [];
+
+    function jobLabel(j) {
+      const title = j.title || '(untitled)';
+      return j.company ? `${title} — ${j.company}` : title;
+    }
+
+    function showSuggestions() {
+      const q = inputEl.value.trim().toLowerCase();
+      shown = jobs.filter(j => {
+        if (j.leadName && !q) return false; // hide already-tagged unless searching
+        const label = ((j.title || '') + ' ' + (j.company || '')).toLowerCase();
+        return q ? label.includes(q) : true;
+      }).slice(0, 50);
+      activeIdx = -1;
+      leadPickedJobId = null;
+      if (!shown.length) { listEl.classList.remove('open'); listEl.innerHTML = ''; return; }
+      listEl.innerHTML = shown.map((j, i) =>
+        `<div class="ac-item" data-idx="${i}">${escapeHtml(jobLabel(j))}${j.leadName ? ` <span style="color:var(--muted);font-size:10px;">(lead: ${escapeHtml(j.leadName)})</span>` : ''}</div>`
+      ).join('');
+      listEl.classList.add('open');
+    }
+
+    function pick(idx) {
+      const j = shown[idx];
+      if (!j) return;
+      leadPickedJobId = j.id;
+      inputEl.value = jobLabel(j);
+      listEl.classList.remove('open');
+      listEl.innerHTML = '';
+    }
+
+    function updateActive() {
+      const items = listEl.querySelectorAll('.ac-item');
+      items.forEach((el, i) => el.classList.toggle('active', i === activeIdx));
+      if (activeIdx >= 0 && items[activeIdx]) items[activeIdx].scrollIntoView({ block: 'nearest' });
+    }
+
+    inputEl.addEventListener('input', showSuggestions);
+    inputEl.addEventListener('focus', showSuggestions);
+
+    inputEl.addEventListener('keydown', (e) => {
+      const items = listEl.querySelectorAll('.ac-item');
+      if (e.key === 'ArrowDown') { e.preventDefault(); if (items.length) { activeIdx = Math.min(activeIdx + 1, items.length - 1); updateActive(); } }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); if (items.length) { activeIdx = Math.max(activeIdx - 1, 0); updateActive(); } }
+      else if (e.key === 'Enter') { e.preventDefault(); if (activeIdx >= 0) pick(activeIdx); else commitLeadAssign(); }
+      else if (e.key === 'Escape') { listEl.classList.remove('open'); }
+    });
+
+    listEl.addEventListener('mousedown', (e) => {
+      const item = e.target.closest('.ac-item');
+      if (item) { e.preventDefault(); pick(parseInt(item.dataset.idx, 10)); }
+    });
+
+    inputEl.addEventListener('blur', () => {
+      setTimeout(() => { listEl.classList.remove('open'); }, 150);
+    });
+  })();
+
+  document.getElementById('leadAssignSaveBtn').onclick = commitLeadAssign;
+  document.getElementById('leadAssignCancelBtn').onclick = closeLeadAssign;
+  document.getElementById('leadAssignNewBtn').onclick = () => {
+    if (!pendingLead) return;
+    const { name, url } = pendingLead;
+    addLeadOnlyJob(name, url);
+    closeLeadAssign();
+    document.getElementById('autofillInput').value = '';
+    document.getElementById('autofillInput').classList.remove('expanded');
+    showAutofillStatus('Lead added — ' + name, 'success');
+  };
+  document.getElementById('leadAssignOverlay').onclick = (e) => {
+    if (e.target.id === 'leadAssignOverlay') closeLeadAssign();
+  };
+
+  async function runAutofill() {
+    const raw = document.getElementById('autofillInput').value.trim();
+    if (!raw) { showAutofillStatus('Paste a URL or job description first.', 'warn'); return; }
+
+    // Lead shortcut: LinkedIn URL + a name only → no AI call, open the
+    // assignment popup so the lead can be tied to an existing job.
+    const lead = parseLeadShortcut(raw);
+    if (lead) {
+      openLeadAssign(lead.name, lead.url);
+      return;
+    }
+
+    const btn = document.getElementById('autofillBtn');
+    btn.classList.add('working');
+    btn.textContent = 'Reading…';
+    hideAutofillStatus();
+
+    try {
+      let text, url = null;
+      if (looksLikeUrl(raw)) {
+        // Pure URL → fetch it
+        url = raw;
+        showAutofillStatus('Fetching page…', '');
+        text = await tryFetchUrl(raw);
+      } else {
+        // Mixed text — extract any URL found inside as the Link field,
+        // and use the whole pasted blob as the description to parse.
+        url = extractFirstUrl(raw);
+        text = raw.slice(0, 12000);
+      }
+      btn.textContent = 'Asking Claude…';
+      const data = await callClaudeExtract(text, url);
+      // Pre-fill modal
+      openModal(null);
+      const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+      set('f-title', data.title);
+      set('f-company', data.company);
+      set('f-source', data.source);
+      set('f-location', data.location);
+      set('f-locationType', data.locationType);
+      set('f-pay', data.pay);
+      set('f-payType', data.payType);
+      set('f-field', data.field);
+      if (url) set('f-link', url);
+      document.getElementById('f-pay').dispatchEvent(new Event('blur'));
+      showAutofillStatus('Filled — review and save.', 'success');
+      document.getElementById('autofillInput').value = '';
+      document.getElementById('autofillInput').classList.remove('expanded');
+    } catch (err) {
+      showAutofillStatus(err.message, 'error');
+    } finally {
+      btn.classList.remove('working');
+      btn.textContent = 'Auto-fill';
+    }
+  }
+
+  document.getElementById('autofillBtn').onclick = runAutofill;
+  document.getElementById('autofillInput').addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+      e.preventDefault();
+      runAutofill();
+    }
+    if (e.key === 'Escape') {
+      e.target.blur();
+      e.target.classList.remove('expanded');
+    }
+  });
+  document.getElementById('autofillInput').addEventListener('focus', (e) => {
+    e.target.classList.add('expanded');
+  });
+  document.getElementById('autofillInput').addEventListener('blur', (e) => {
+    if (!e.target.value) e.target.classList.remove('expanded');
+  });
+
+  // API key modal
+  document.getElementById('apiKeyBtn').onclick = () => {
+    document.getElementById('apiKeyInput').value = getApiKey();
+    refreshApiKeyState();
+    document.getElementById('apiKeyOverlay').classList.add('show');
+  };
+  function closeApiKeyModal() { document.getElementById('apiKeyOverlay').classList.remove('show'); }
+  document.getElementById('apiKeyCancelBtn').onclick = closeApiKeyModal;
+  document.getElementById('apiKeySaveBtn').onclick = () => {
+    const v = document.getElementById('apiKeyInput').value.trim();
+    setApiKey(v);
+    closeApiKeyModal();
+    if (v) showAutofillStatus('API key saved.', 'success');
+  };
+  document.getElementById('apiKeyClearBtn').onclick = () => {
+    if (!confirm('Remove the saved API key from this browser?')) return;
+    setApiKey('');
+    document.getElementById('apiKeyInput').value = '';
+  };
+  document.getElementById('apiKeyOverlay').onclick = (e) => {
+    if (e.target.id === 'apiKeyOverlay') closeApiKeyModal();
+  };
+  refreshApiKeyState();
+  // Close API key modal on Escape too (existing global Esc closes the job modal first)
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { closeApiKeyModal(); closeLeadAssign(); }
+  });
 
   ['search','filterCycle','filterSource','filterStatus'].forEach(id => {
     document.getElementById(id).addEventListener('input', render);
@@ -2089,6 +2905,7 @@
     const deleteId = e.target.dataset.delete;
     if (deleteId) {
       if (!confirm('Permanently remove this application?')) return;
+      tombstoneId(deleteId);
       jobs = jobs.filter(j => j.id !== deleteId);
       save();
       populateFilters();
@@ -2105,6 +2922,27 @@
         favBtn.classList.toggle('is-fav', !!job.favorite);
         favBtn.textContent = job.favorite ? '★' : '☆';
       }
+      return;
+    }
+    const linkEl = e.target.closest('[data-job-link]');
+    if (linkEl) {
+      const linkId = linkEl.dataset.jobLink;
+      const job = jobs.find(j => j.id === linkId);
+      if (job && job.isNew) {
+        delete job.isNew;
+        save();
+        render();
+      }
+      return;
+    }
+    // Clicking the lead hyperlink in the Reached Out cell should open the
+    // LinkedIn profile, not toggle the checkbox (the <label> would otherwise
+    // forward the click to its child input).
+    const leadLinkEl = e.target.closest('.lead-link');
+    if (leadLinkEl) {
+      e.stopPropagation();
+      e.preventDefault();
+      window.open(leadLinkEl.href, '_blank', 'noopener');
     }
   });
 
@@ -2677,7 +3515,34 @@
     return 'COLD';
   }
 
+  // Auto-decay: a "sent" conversation with no activity for a week becomes
+  // "ghosted"; after 3 weeks total of inactivity it becomes "dead".
+  // Only applies when the last move was yours (status === 'sent') or already
+  // ghosted — manual statuses like replied/scheduled/complete are preserved.
+  function applyAutoStatusDecay() {
+    const now = Date.now();
+    const WEEK = 7 * 24 * 60 * 60 * 1000;
+    let changed = false;
+    for (const c of conversations) {
+      const last = lastActivity(c);
+      if (!last) continue;
+      const age = now - last;
+      if (c.status === 'sent' && age >= 3 * WEEK) {
+        c.status = 'dead';
+        changed = true;
+      } else if (c.status === 'sent' && age >= WEEK) {
+        c.status = 'ghosted';
+        changed = true;
+      } else if (c.status === 'ghosted' && age >= 3 * WEEK) {
+        c.status = 'dead';
+        changed = true;
+      }
+    }
+    if (changed) saveMessages();
+  }
+
   function renderMessages() {
+    applyAutoStatusDecay();
     renderConvoList();
     renderThread();
     renderStats();
@@ -3233,6 +4098,32 @@
   setView(activeView);
 
   load();
+
+  // ============================================================
+  //  COUNTDOWN — Aug 3, 2026 12:00 PM PST (UTC-8 → 20:00 UTC)
+  // ============================================================
+  const CD_TARGET = Date.UTC(2026, 7, 3, 20, 0, 0); // month is 0-indexed (7 = August)
+  function pad(n) { return n.toString().padStart(2, '0'); }
+  function updateCountdown() {
+    const el = document.getElementById('countdown');
+    if (!el) return;
+    const diff = CD_TARGET - Date.now();
+    if (diff <= 0) {
+      el.classList.add('expired');
+      return;
+    }
+    el.classList.remove('expired');
+    const days = Math.floor(diff / 86400000);
+    const hours = Math.floor((diff % 86400000) / 3600000);
+    const mins = Math.floor((diff % 3600000) / 60000);
+    const secs = Math.floor((diff % 60000) / 1000);
+    document.getElementById('cd-days').textContent = days;
+    document.getElementById('cd-hours').textContent = pad(hours);
+    document.getElementById('cd-mins').textContent = pad(mins);
+    document.getElementById('cd-secs').textContent = pad(secs);
+  }
+  updateCountdown();
+  setInterval(updateCountdown, 1000);
 </script>
 </body>
 </html>
