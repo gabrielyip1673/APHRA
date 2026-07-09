@@ -1,5 +1,11 @@
 # Local data — never commit personal job info
 jobs.json
+jobs.lock
+jobs.*.backup.json
+jobs.backup.json
+jobs.unverified-rollback-*.json
+aphra-state.json
+leads-only-report-*.md
 *.log
 aphra.log
 aphra.error.log
